@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live demo · Café dashboard · Cynthia García Ybarra</title>
+<meta name="description" content="Interactive demo dashboard with fictional data for a 3-location café group: sales, menu, staffing, bonuses, food cost, invoices and an AI sales forecast.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236247E0'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FFFFFF'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F6F3FF;--card:#FFFFFF;--border:#E4DEF5;--text:#221E44;--muted:#55507A;--faint:#8A86A3;
+  --accent:#5A3FCF;--pop:#6247E0;--teal:#2F6F69;--coral:#FE9179;
+  --grid:#ECE9F3;--axis:#C9C4DA;
+  /* locations (validated categorical, light surface): Plateau, Griffintown, Laval */
+  --loc1:#6250d6;--loc2:#eb6834;--loc3:#1baf7a;
+  /* diverging (worked / didn't) + neutral */
+  --good:#2a78d6;--bad:#e34948;--neutral:#E6E3EE;
+  /* status */
+  --st-good:#0ca30c;--st-warn:#fab219;--st-crit:#d03b3b;
+  --grad:linear-gradient(180deg,#FFE6F0 0%,#F1E4FF 25%,#E2EAFF 55%,#DDF0F4 85%,#F6F3FF 100%);
+  --sans:'DM Sans',system-ui,-apple-system,"Segoe UI",sans-serif;--serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--sans);font-size:15px;line-height:1.5;color:var(--text);background:var(--bg) var(--grad) fixed;min-height:100vh}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px}
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
+.logo{font-family:var(--serif);font-size:1.3rem;text-decoration:none;color:var(--text)}.logo span{color:var(--accent)}
+.back{font-size:.85rem;color:var(--muted);text-decoration:none}.back:hover{color:var(--accent)}
+.spacer{flex:1}
+.lang-switch{display:inline-flex;border:1px solid var(--border);border-radius:100px;padding:2px;background:rgba(255,255,255,.6)}
+.lang-switch button{border:0;background:none;border-radius:100px;padding:4px 9px;font-family:var(--mono);font-size:.74rem;cursor:pointer;color:var(--muted)}
+.lang-switch button[aria-pressed="true"]{background:#D9CCFF;color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:100px;border:1px solid var(--border);background:#fff;text-decoration:none;font-size:.86rem;font-weight:500;cursor:pointer;color:var(--text)}
+.btn.primary{background:var(--pop);border-color:var(--pop);color:#fff;box-shadow:0 6px 18px rgba(98,71,224,.25)}
+.intro{padding:28px 0 8px}
+.badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);background:#fff;border:1px solid var(--border);border-radius:100px;padding:5px 12px}
+.badge::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--coral)}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(2rem,4.4vw,3rem);line-height:1.08;letter-spacing:-.02em;margin:12px 0 6px}
+h1 em{background:linear-gradient(90deg,#7446DC,#4F6FE0 45%,#2F7F79);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.intro p{color:var(--muted);max-width:70ch}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{white-space:nowrap;border:1px solid var(--border);background:rgba(255,255,255,.7);border-radius:100px;padding:8px 14px;font-size:.86rem;cursor:pointer;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--text);border-color:var(--text);color:#fff}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px}
+.filters label{font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+.filters select{font:inherit;font-size:.86rem;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--text)}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 4px 18px rgba(80,60,160,.06);min-width:0}
+.card h3{font-size:.95rem;font-weight:600;margin-bottom:2px}
+.card .sub{font-size:.8rem;color:var(--muted);margin-bottom:10px}
+.tile .label{font-size:.8rem;color:var(--muted)}
+.tile .value{font-size:1.9rem;font-weight:600;letter-spacing:-.01em;margin:2px 0}
+.tile .delta{font-size:.8rem;color:var(--muted)}
+.up-good{color:#006300}.down-bad{color:#b3261e}
+.hero .value{font-size:3rem}
+.insight{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--grid);font-size:.9rem}
+.insight:first-of-type{border-top:0}
+.ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;color:#fff}
+.ic.warn{background:var(--st-warn);color:#221E44}.ic.crit{background:var(--st-crit)}.ic.good{background:var(--st-good)}.ic.info{background:var(--pop)}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--muted);margin:2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.legend i.box{width:10px;height:10px;border-radius:3px}
+.tip{position:fixed;z-index:50;pointer-events:none;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:.8rem;box-shadow:0 8px 24px rgba(34,30,68,.14);min-width:120px;display:none}
+.tip .t{color:var(--muted);margin-bottom:4px}
+.tip .r{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tip .r b{font-weight:600}
+.tip .k{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px}
+details.tbl{margin-top:8px;font-size:.8rem}
+details.tbl summary{cursor:pointer;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;padding:2px 8px;border-radius:100px;border:1px solid var(--border);white-space:nowrap}
+.chip.ok::before,.chip.warn::before,.chip.crit::before{content:'';width:7px;height:7px;border-radius:50%}
+.chip.ok::before{background:var(--st-good)}.chip.warn::before{background:var(--st-warn)}.chip.crit::before{background:var(--st-crit)}
+.meter{height:8px;border-radius:8px;background:#ECE9F6;overflow:hidden;margin-top:4px}
+.meter b{display:block;height:100%;border-radius:8px;background:var(--pop)}
+.mgr{display:grid;gap:10px}
+.kpi{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.84rem;padding:8px 0;border-top:1px solid var(--grid)}
+.kpi .tgt{color:var(--muted);font-size:.76rem}
+.bonus-total{font-size:1.6rem;font-weight:600}
+.note{font-size:.78rem;color:var(--muted);margin-top:8px}
+.cta{margin:34px 0 46px;text-align:center;background:#fff;border:1px solid var(--border);border-radius:20px;padding:28px 18px}
+.cta h2{font-family:var(--serif);font-weight:400;font-size:1.9rem;margin-bottom:6px}
+.cta p{color:var(--muted);margin-bottom:16px}
+footer{padding:20px 0 40px;text-align:center;font-size:.78rem;color:var(--muted)}
+.view[hidden]{display:none}
+.view{animation:up .4s ease both}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view{animation:none}}
+.mt{margin-top:16px}
+@media (max-width:430px){.top .btn.primary{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html">CG<span>Y</span></a>
+  <a class="back" href="index.html" data-i="back">← Back to the website</a>
+  <span class="spacer"></span>
+  <div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="es">ES</button></div>
+  <a class="btn primary" href="https://calendly.com/cyngarciailabs/30min" target="_blank" rel="noopener" data-i="bookShort">Book a free call</a>
+</div></header>
+
+<main class="wrap">
+  <section class="intro">
+    <span class="badge" data-i="badge">Live demo · fictional data</span>
+    <h1><span data-i="h1a">A dashboard for</span> <em data-i="h1b">Café Aurora</em></h1>
+    <p data-i="introP">A fictional café group with 3 locations. Every number below is made up, but this is exactly what I build with your real data: sales, menu, staff, bonuses, food cost, invoices and an AI forecast, updated automatically.</p>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Views" id="tabs"></nav>
+  <div class="filters" id="filters">
+    <label><span data-i="fLoc">Location</span> <select id="fLoc"></select></label>
+    <label><span data-i="fPer">Period</span> <select id="fPer"></select></label>
+  </div>
+
+  <section class="view" id="v-overview"></section>
+  <section class="view" id="v-sales" hidden></section>
+  <section class="view" id="v-menu" hidden></section>
+  <section class="view" id="v-staff" hidden></section>
+  <section class="view" id="v-bonus" hidden></section>
+  <section class="view" id="v-food" hidden></section>
+  <section class="view" id="v-invoices" hidden></section>
+  <section class="view" id="v-forecast" hidden></section>
+
+  <section class="cta">
+    <h2 data-i="ctaH">Want this with your own numbers?</h2>
+    <p data-i="ctaP">Free 30-minute call, then a free demo built on a sample of your data.</p>
+    <a class="btn primary" href="https://calendly.com/cyngarciailabs/30min" target="_blank" rel="noopener" data-i="ctaB">Book a free consultation</a>
+  </section>
+</main>
+<footer data-i="foot">Demo by Cynthia García Ybarra · Data &amp; AI consulting · Montreal. Café Aurora is fictional and all data is simulated.</footer>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+/* ================= i18n ================= */
+var S={
+back:["← Back to the website","← Retour au site","← Volver al sitio"],
+bookShort:["Book a free call","Réserver un appel","Agendar llamada"],
+badge:["Live demo · fictional data","Démo interactive · données fictives","Demo interactiva · datos ficticios"],
+h1a:["A dashboard for","Un tableau de bord pour","Un tablero para"],
+h1b:["Café Aurora","Café Aurora","Café Aurora"],
+introP:["A fictional café group with 3 locations. Every number below is made up, but this is exactly what I build with your real data: sales, menu, staff, bonuses, food cost, invoices and an AI forecast, updated automatically.","Un groupe de cafés fictif avec 3 succursales. Tous les chiffres sont inventés, mais c'est exactement ce que je construis avec vos vraies données : ventes, menu, personnel, bonis, coût des aliments, factures et une prévision par IA, mis à jour automatiquement.","Un grupo de cafeterías ficticio con 3 sucursales. Todos los números son inventados, pero esto es exactamente lo que construyo con sus datos reales: ventas, menú, personal, bonos, costo de alimentos, facturas y un pronóstico con IA, actualizado automáticamente."],
+fLoc:["Location","Succursale","Sucursal"],fPer:["Period","Période","Periodo"],
+all:["All locations","Toutes les succursales","Todas las sucursales"],
+p7:["Last 7 days","7 derniers jours","Últimos 7 días"],p30:["Last 30 days","30 derniers jours","Últimos 30 días"],p90:["Last 90 days","90 derniers jours","Últimos 90 días"],p365:["Last 12 months","12 derniers mois","Últimos 12 meses"],
+tOverview:["Overview","Vue d'ensemble","Resumen"],tSales:["Sales","Ventes","Ventas"],tMenu:["Menu: what worked","Menu : ce qui a marché","Menú: qué funcionó"],tStaff:["Staff & attendance","Personnel et présences","Personal y asistencia"],tBonus:["Bonuses","Bonis","Bonos"],tFood:["Food cost & savings","Coût des aliments","Costo de alimentos"],tInv:["Invoices & accounting","Factures et comptabilité","Facturas y contabilidad"],tFc:["AI forecast","Prévision IA","Pronóstico IA"],
+ySales:["Yesterday's sales","Ventes d'hier","Ventas de ayer"],vsLastWeek:["vs same day last week","vs même jour la semaine dernière","vs mismo día la semana pasada"],
+labourPct:["Labour cost","Coût de la main-d'œuvre","Costo de mano de obra"],ofSales:["of sales · target 30%","des ventes · cible 30 %","de las ventas · meta 30 %"],
+foodPct:["Food cost","Coût des aliments","Costo de alimentos"],foodSub:["of sales · expected","des ventes · prévu","de las ventas · esperado"],
+wasteWk:["Food waste this week","Pertes cette semaine","Merma esta semana"],wasteSub:["thrown away, at cost","jeté, au prix coûtant","desechado, a costo"],
+alerts:["What needs attention today","Ce qui demande votre attention","Lo que requiere atención hoy"],
+alertsSub:["Generated automatically every morning","Généré automatiquement chaque matin","Generado automáticamente cada mañana"],
+dailySales:["Daily sales by location","Ventes quotidiennes par succursale","Ventas diarias por sucursal"],dailySub:["Hover to compare the three cafés","Survolez pour comparer les trois cafés","Pase el cursor para comparar los tres cafés"],
+viewTable:["View as table","Voir en tableau","Ver como tabla"],date:["Date","Date","Fecha"],
+salesTotal:["Sales","Ventes","Ventas"],avgTicket:["Average bill","Facture moyenne","Ticket promedio"],orders:["Orders","Commandes","Pedidos"],deliveryFees:["Delivery app fees","Frais des applis de livraison","Comisiones de apps de entrega"],
+channels:["Sales by channel, after fees","Ventes par canal, après frais","Ventas por canal, después de comisiones"],channelsSub:["What you really keep from each channel","Ce qu'il vous reste vraiment de chaque canal","Lo que realmente le queda de cada canal"],
+net:["You keep","Il vous reste","Le queda"],fees:["App fees","Frais d'appli","Comisiones"],
+dine:["Dine-in","Sur place","En el local"],take:["Takeout","À emporter","Para llevar"],uber:["Uber Eats","Uber Eats","Uber Eats"],door:["DoorDash","DoorDash","DoorDash"],
+heat:["Busy and quiet hours","Heures achalandées et calmes","Horas de mayor y menor venta"],heatSub:["Average sales by hour and day of the week","Ventes moyennes par heure et jour de la semaine","Ventas promedio por hora y día de la semana"],
+low:["Low","Faible","Bajo"],high:["High","Élevé","Alto"],hour:["Hour","Heure","Hora"],
+topItems:["Best sellers","Meilleurs vendeurs","Más vendidos"],topSub:["Revenue in the selected period","Revenus de la période choisie","Ingresos del periodo seleccionado"],
+item:["Item","Article","Producto"],revenue:["Revenue","Revenus","Ingresos"],units:["Units","Unités","Unidades"],margin:["Margin","Marge","Margen"],
+menuChanges:["Menu changes: what worked and what didn't","Changements au menu : ce qui a marché ou non","Cambios de menú: qué funcionó y qué no"],menuChangesSub:["Weekly profit impact after each change, measured against the same weeks before","Effet sur le profit hebdomadaire après chaque changement, comparé aux semaines précédentes","Efecto en la ganancia semanal tras cada cambio, comparado con las semanas previas"],
+worked:["Worked","A marché","Funcionó"],didnt:["Didn't work","N'a pas marché","No funcionó"],perWeek:["/ week","/ semaine","/ semana"],
+matrix:["Menu matrix: popular and profitable?","Matrice du menu : populaire et rentable?","Matriz del menú: ¿popular y rentable?"],matrixSub:["Each dot is a menu item. Top right = keep and promote.","Chaque point est un article. En haut à droite = à garder et promouvoir.","Cada punto es un producto. Arriba a la derecha = mantener y promover."],
+qStars:["Stars: promote","Vedettes : à promouvoir","Estrellas: promover"],qPlow:["Popular, low margin: adjust price","Populaires, faible marge : ajuster le prix","Populares, poco margen: ajustar precio"],qPuzz:["Profitable, not popular: market it","Rentables, peu populaires : les mettre en valeur","Rentables, poco populares: promocionar"],qDogs:["Neither: replace","Ni l'un ni l'autre : remplacer","Ninguno: reemplazar"],
+popularity:["Popularity (units / week)","Popularité (unités / semaine)","Popularidad (unidades / semana)"],marginPct:["Margin %","Marge %","Margen %"],
+mlNote:["How it's measured: each change is compared with the same weekdays before it, after adjusting for season and weather.","Méthode : chaque changement est comparé aux mêmes jours de semaine avant, en tenant compte de la saison et de la météo.","Método: cada cambio se compara con los mismos días de semana anteriores, ajustando por temporada y clima."],
+hSched:["Hours scheduled","Heures prévues","Horas programadas"],hWorked:["Hours worked","Heures travaillées","Horas trabajadas"],overtime:["Overtime hours","Heures supplémentaires","Horas extra"],late:["Late arrivals","Retards","Llegadas tarde"],
+labourByDay:["Labour cost as % of sales","Main-d'œuvre en % des ventes","Mano de obra como % de las ventas"],labourByDaySub:["Target: 30% (grey line)","Cible : 30 % (ligne grise)","Meta: 30 % (línea gris)"],target:["Target","Cible","Meta"],
+timesheet:["Timesheets, ready for payroll","Feuilles de temps prêtes pour la paie","Hojas de horas listas para nómina"],timesheetSub:["Pulled automatically from the schedule and the punch clock; flags need a quick check","Extraites automatiquement de l'horaire et du pointage; les drapeaux demandent une vérification","Extraídas automáticamente del horario y del reloj checador; las alertas requieren revisión"],
+employee:["Employee","Employé","Empleado"],role:["Role","Poste","Puesto"],sched:["Scheduled","Prévu","Programado"],workedC:["Worked","Travaillé","Trabajado"],flag:["Check","À vérifier","Revisar"],ok:["OK","OK","OK"],
+exportPay:["Export for payroll (CSV)","Exporter pour la paie (CSV)","Exportar para nómina (CSV)"],
+bonusTitle:["Manager bonuses this month","Bonis des gérants ce mois-ci","Bonos de gerentes este mes"],bonusSub:["Calculated automatically from 4 clear goals. Each goal reached adds to the bonus.","Calculés automatiquement à partir de 4 objectifs clairs. Chaque objectif atteint s'ajoute au boni.","Calculados automáticamente con 4 metas claras. Cada meta alcanzada suma al bono."],
+kSales:["Sales vs monthly target","Ventes vs objectif mensuel","Ventas vs meta mensual"],kLabour:["Labour cost ≤ 30%","Main-d'œuvre ≤ 30 %","Mano de obra ≤ 30 %"],kWaste:["Food waste ≤ 4%","Pertes ≤ 4 %","Merma ≤ 4 %"],kReviews:["Google rating ≥ 4.6","Note Google ≥ 4,6","Calificación Google ≥ 4.6"],
+reached:["Reached","Atteint","Alcanzado"],notReached:["Not reached","Non atteint","No alcanzado"],bonus:["Bonus","Boni","Bono"],
+tips:["Tip sharing this week","Partage des pourboires cette semaine","Reparto de propinas esta semana"],tipsSub:["Split by hours worked, so everyone sees how it was calculated","Réparti selon les heures travaillées, pour que chacun voie le calcul","Repartido por horas trabajadas, para que todos vean el cálculo"],
+hours:["Hours","Heures","Horas"],share:["Share","Part","Parte"],
+fcExpected:["Expected food cost","Coût des aliments prévu","Costo de alimentos esperado"],fcActual:["Actual food cost","Coût des aliments réel","Costo de alimentos real"],fcGap:["Money lost to the gap","Argent perdu dans l'écart","Dinero perdido en la diferencia"],fcGapSub:["in the selected period","dans la période choisie","en el periodo seleccionado"],
+wasteCat:["Waste by category","Pertes par catégorie","Merma por categoría"],wasteCatSub:["Thrown away, at cost, in the selected period","Jeté, au prix coûtant, dans la période choisie","Desechado, a costo, en el periodo seleccionado"],
+prices:["Supplier price changes","Changements de prix des fournisseurs","Cambios de precio de proveedores"],pricesSub:["Detected automatically from invoices, last 90 days","Détectés automatiquement dans les factures, 90 derniers jours","Detectados automáticamente en las facturas, últimos 90 días"],
+product:["Product","Produit","Producto"],before:["Before","Avant","Antes"],now:["Now","Maintenant","Ahora"],change:["Change","Variation","Cambio"],
+savings:["Savings ideas","Idées d'économies","Ideas de ahorro"],savingsSub:["Estimated from your own data","Estimées à partir de vos propres données","Estimadas a partir de sus propios datos"],perYear:["/ year","/ an","/ año"],
+invTitle:["Supplier invoices, captured automatically","Factures fournisseurs saisies automatiquement","Facturas de proveedores capturadas automáticamente"],invSub:["Read from PDFs and photos, matched to orders, ready for accounting","Lues à partir de PDF et de photos, associées aux commandes, prêtes pour la comptabilité","Leídas desde PDF y fotos, conciliadas con pedidos, listas para contabilidad"],
+supplier:["Supplier","Fournisseur","Proveedor"],amount:["Amount","Montant","Monto"],status:["Status","Statut","Estado"],
+stMatched:["Matched to order","Associée à la commande","Conciliada con pedido"],stPrice:["Price change flagged","Hausse de prix signalée","Cambio de precio señalado"],stMissing:["Item missing in delivery","Article manquant à la livraison","Producto faltante en la entrega"],
+bySupplier:["Spending by supplier","Dépenses par fournisseur","Gasto por proveedor"],bySupplierSub:["Last 30 days, before taxes","30 derniers jours, avant taxes","Últimos 30 días, antes de impuestos"],
+taxes:["Sales taxes collected (last 30 days)","Taxes perçues (30 derniers jours)","Impuestos cobrados (últimos 30 días)"],gst:["GST (5%)","TPS (5 %)","GST (5 %)"],qst:["QST (9.975%)","TVQ (9,975 %)","QST (9.975 %)"],
+exportAcc:["Export for the accountant (CSV)","Exporter pour le comptable (CSV)","Exportar para el contador (CSV)"],
+autoSaved:["Hours of data entry saved this month","Heures de saisie épargnées ce mois-ci","Horas de captura ahorradas este mes"],
+fcTitle:["Sales forecast, next 7 days","Prévision des ventes, 7 prochains jours","Pronóstico de ventas, próximos 7 días"],fcSub:["Machine-learning model trained on a year of sales, weather and calendar","Modèle d'apprentissage automatique entraîné sur un an de ventes, de météo et de calendrier","Modelo de aprendizaje automático entrenado con un año de ventas, clima y calendario"],
+actual:["Actual","Réel","Real"],forecast:["Forecast","Prévision","Pronóstico"],range:["Likely range","Fourchette probable","Rango probable"],
+accuracy:["Model accuracy","Précision du modèle","Precisión del modelo"],accuracySub:["average error on the last 4 weeks it never saw","erreur moyenne sur les 4 dernières semaines jamais vues","error promedio en las últimas 4 semanas que no vio"],
+drivers:["What drives your sales","Ce qui fait bouger vos ventes","Qué mueve sus ventas"],driversSub:["Effect on daily sales, learned by the model","Effet sur les ventes quotidiennes, appris par le modèle","Efecto en las ventas diarias, aprendido por el modelo"],
+plan:["Staffing and prep plan","Plan de personnel et de production","Plan de personal y producción"],planSub:["Suggested from the forecast","Suggéré à partir de la prévision","Sugerido a partir del pronóstico"],
+day:["Day","Jour","Día"],weather:["Weather","Météo","Clima"],staffH:["Staff hours","Heures de personnel","Horas de personal"],croissants:["Croissants to bake","Croissants à cuire","Croissants a hornear"],
+rain:["rain","pluie","lluvia"],snow:["snow","neige","nieve"],sun:["clear","dégagé","despejado"],
+dSat:["Saturday vs Monday","Samedi vs lundi","Sábado vs lunes"],dSun:["Sunday vs Monday","Dimanche vs lundi","Domingo vs lunes"],dFri:["Friday vs Monday","Vendredi vs lundi","Viernes vs lunes"],dRain:["Rain or snow","Pluie ou neige","Lluvia o nieve"],dTemp:["Each +5 °C","Chaque +5 °C","Cada +5 °C"],dTrend:["Growth over the year","Croissance sur l'année","Crecimiento en el año"],
+ctaH:["Want this with your own numbers?","Vous voulez la même chose avec vos chiffres?","¿Quiere esto con sus propios números?"],ctaP:["Free 30-minute call, then a free demo built on a sample of your data.","Appel gratuit de 30 minutes, puis une démo gratuite construite avec un échantillon de vos données.","Llamada gratuita de 30 minutos y luego una demo gratuita con una muestra de sus datos."],ctaB:["Book a free consultation","Réserver une consultation gratuite","Agendar una consulta gratuita"],
+foot:["Demo by Cynthia García Ybarra · Data & AI consulting · Montreal. Café Aurora is fictional and all data is simulated.","Démo par Cynthia García Ybarra · Consultation en données et IA · Montréal. Café Aurora est fictif et toutes les données sont simulées.","Demo de Cynthia García Ybarra · Consultoría en datos e IA · Montreal. Café Aurora es ficticio y todos los datos son simulados."],
+pvTitle:["Pivot table","Tableau croisé dynamique","Tabla dinámica"],pvSub:["Choose what to compare. Uses the location and period filters above.","Choisissez quoi comparer. Utilise les filtres de succursale et de période ci-dessus.","Elija qué comparar. Usa los filtros de sucursal y periodo de arriba."],pvRows:["Rows","Lignes","Filas"],pvCols:["Columns","Colonnes","Columnas"],pvMetric:["Value","Valeur","Valor"],pvNone:["(none)","(aucune)","(ninguna)"],dLoc:["Location","Succursale","Sucursal"],dMonth:["Month","Mois","Mes"],dWeek:["Week of","Semaine du","Semana del"],dWd:["Day of week","Jour de la semaine","Día de la semana"],mSales:["Sales","Ventes","Ventas"],mOrders:["Orders","Commandes","Pedidos"],mTicket:["Average bill","Facture moyenne","Ticket promedio"],mLabour:["Labour cost","Main-d'œuvre","Mano de obra"],mLabPct:["Labour % of sales","Main-d'œuvre % des ventes","Mano de obra % de ventas"],mWaste:["Food waste","Pertes alimentaires","Merma"],mHours:["Hours worked","Heures travaillées","Horas trabajadas"],total:["Total","Total","Total"],exportPv:["Export to Excel (CSV)","Exporter vers Excel (CSV)","Exportar a Excel (CSV)"],
+title:["Live demo · Café dashboard · Cynthia García Ybarra","Démo · Tableau de bord café · Cynthia García Ybarra","Demo · Tablero de cafetería · Cynthia García Ybarra"]
+};
+var LI={en:0,fr:1,es:2},lang="en";
+function t(k){var r=S[k];return r?r[LI[lang]]:k}
+var LOC={en:"en-CA",fr:"fr-CA",es:"es-MX"};
+function money(v,dec){return new Intl.NumberFormat(LOC[lang],{style:"currency",currency:"CAD",currencyDisplay:"narrowSymbol",maximumFractionDigits:dec||0,minimumFractionDigits:dec||0}).format(v)}
+function num(v,d){return new Intl.NumberFormat(LOC[lang],{maximumFractionDigits:d||0,minimumFractionDigits:d||0}).format(v)}
+function pct(v,d){return new Intl.NumberFormat(LOC[lang],{style:"percent",maximumFractionDigits:d==null?1:d,minimumFractionDigits:d==null?1:d}).format(v)}
+function cmoney(v){return new Intl.NumberFormat(LOC[lang],{style:"currency",currency:"CAD",currencyDisplay:"narrowSymbol",notation:"compact",maximumFractionDigits:1}).format(v)}
+function compact(v){return new Intl.NumberFormat(LOC[lang],{notation:"compact",maximumFractionDigits:1}).format(v)}
+function dayName(d,len){return new Intl.DateTimeFormat(LOC[lang],{weekday:len||"short"}).format(d)}
+function dateShort(d){return new Intl.DateTimeFormat(LOC[lang],{month:"short",day:"numeric"}).format(d)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+
+/* ================= Simulated data (seeded, stable) ================= */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+var R=rng(20261026);
+function gauss(){var u=R()||1e-9,v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+var END=new Date(2026,9,25),NDAYS=364,DAY=864e5;
+var LOCS=[{id:"pl",name:"Plateau",base:4300,color:"var(--loc1)",hex:"#6250d6"},{id:"gr",name:"Griffintown",base:3650,color:"var(--loc2)",hex:"#eb6834"},{id:"lv",name:"Laval",base:2950,color:"var(--loc3)",hex:"#1baf7a"}];
+var WD=[0.84,0.86,0.92,0.97,1.08,1.31,1.19]; // Mon..Sun
+function wdi(d){return (d.getDay()+6)%7}
+var days=[];
+for(var i=NDAYS-1;i>=0;i--){
+  var d=new Date(END.getTime()-i*DAY), doy=Math.floor((d-new Date(d.getFullYear(),0,0))/DAY);
+  var temp=8+15*Math.sin((doy-110)/365*2*Math.PI)+gauss()*3.5;
+  var wet=R()<0.3, snow=wet&&temp<1;
+  var season=1+0.07*Math.sin((doy-150)/365*2*Math.PI)+(d.getMonth()===11&&d.getDate()>12&&d.getDate()<24?0.12:0)-(d.getMonth()===0&&d.getDate()<8?0.08:0);
+  var trend=1+0.06*(NDAYS-1-i)/365;
+  days.push({d:d,temp:temp,wet:wet,snow:snow,season:season,trend:trend,loc:{}});
+}
+var CH=[{k:"dine",share:.52,fee:0},{k:"take",share:.23,fee:0},{k:"uber",share:.15,fee:.30},{k:"door",share:.10,fee:.28}];
+days.forEach(function(x,idx){
+  LOCS.forEach(function(L,li){
+    var weatherEff=(x.wet?(x.snow?0.86:0.91):1)*(1+0.006*x.temp);
+    var laval=L.id==="lv"&&idx>NDAYS-35?0.95:1; // Laval softer lately
+    var s=L.base*WD[wdi(x.d)]*x.season*x.trend*weatherEff*laval*(1+gauss()*0.05);
+    var sched=Math.round(s/L.base*(L.id==="lv"?44:L.id==="gr"?48:52)*(1+gauss()*0.02));
+    var labourRate=idx>NDAYS-35&&L.id==="lv"?1.12:1;
+    var worked=sched*(1+Math.max(-0.03,gauss()*0.03+0.01))*labourRate;
+    var labourCost=worked*24.5;
+    var expFood=0.286, actFood=expFood+0.012+R()*0.03+(L.id==="gr"?0.006:0);
+    var waste=s*(0.025+R()*0.02+(L.id==="gr"?0.008:0));
+    x.loc[L.id]={sales:s,orders:Math.round(s/(13.6+R()*1.2)),sched:sched,worked:worked,labour:labourCost,foodExp:s*expFood,foodAct:s*actFood,waste:waste,late:R()<0.18?1:0};
+  });
+});
+var LAST=days[days.length-1];
+/* menu items: price, cost, weekly units (chain), category */
+var ITEMS=[
+ {n:["Latte","Latte","Latte"],p:5.6,c:1.25,u:2100},{n:["Espresso","Espresso","Espresso"],p:3.4,c:.55,u:1150},{n:["Drip coffee","Café filtre","Café de filtro"],p:3.1,c:.45,u:1500},
+ {n:["Cappuccino","Cappuccino","Capuchino"],p:5.2,c:1.1,u:900},{n:["Oat latte","Latte à l'avoine","Latte de avena"],p:6.1,c:1.55,u:760},{n:["Chai latte","Chai latte","Chai latte"],p:5.4,c:1.35,u:340},
+ {n:["Croissant","Croissant","Croissant"],p:3.9,c:1.05,u:1650},{n:["Almond croissant","Croissant aux amandes","Croissant de almendra"],p:4.9,c:1.6,u:520},{n:["Breakfast sandwich","Sandwich déjeuner","Sándwich de desayuno"],p:8.9,c:2.9,u:690},
+ {n:["Avocado toast","Rôtie à l'avocat","Pan con aguacate"],p:11.5,c:4.6,u:260},{n:["Banana bread","Pain aux bananes","Pan de plátano"],p:4.2,c:.85,u:410},{n:["Soup of the day","Soupe du jour","Sopa del día"],p:7.5,c:2.1,u:180},
+ {n:["Grilled cheese","Grilled cheese","Sándwich de queso"],p:9.8,c:3.9,u:470},{n:["Cookie","Biscuit","Galleta"],p:2.9,c:.6,u:880},{n:["Matcha latte","Latte matcha","Latte matcha"],p:6.4,c:2.6,u:150},{n:["Quinoa bowl","Bol de quinoa","Bowl de quinoa"],p:13.5,c:6.8,u:95}
+];
+function iname(it){return it.n[LI[lang]]}
+var CHANGES=[
+ {d:new Date(2026,0,12),txt:["Oat milk without surcharge","Lait d'avoine sans supplément","Leche de avena sin cargo extra"],eff:620,why:["More oat lattes, bigger bills","Plus de lattes à l'avoine, factures plus élevées","Más lattes de avena, tickets más altos"]},
+ {d:new Date(2026,1,2),txt:["Drip coffee +$0.25","Café filtre +0,25 $","Café de filtro +$0.25"],eff:390,why:["Sales barely moved (−1%), margin up","Ventes presque stables (−1 %), marge en hausse","Ventas casi iguales (−1 %), margen mayor"]},
+ {d:new Date(2026,2,9),txt:["Breakfast sandwich launched","Lancement du sandwich déjeuner","Lanzamiento del sándwich de desayuno"],eff:1240,why:["New morning customers, 67% margin","Nouveaux clients le matin, marge de 67 %","Nuevos clientes en la mañana, margen de 67 %"]},
+ {d:new Date(2026,4,11),txt:["Matcha croissant (removed in July)","Croissant matcha (retiré en juillet)","Croissant de matcha (retirado en julio)"],eff:-410,why:["Low sales and 38% thrown away","Peu de ventes et 38 % jeté","Pocas ventas y 38 % desechado"]},
+ {d:new Date(2026,5,1),txt:["Quinoa bowl added","Ajout du bol de quinoa","Se agregó el bowl de quinoa"],eff:-180,why:["Popular at Plateau only; low margin","Populaire au Plateau seulement; faible marge","Popular solo en Plateau; margen bajo"]},
+ {d:new Date(2026,8,8),txt:["Pumpkin spice latte (seasonal)","Latte citrouille épices (saisonnier)","Latte de calabaza (de temporada)"],eff:860,why:["Strong autumn seller","Grand succès cet automne","Gran éxito este otoño"]}
+];
+var STAFF={pl:[["Maya R.","Manager","Gérante","Gerente"],["Léo B.","Barista"],["Sofía M.","Barista"],["Noah T.","Baker","Boulanger","Panadero"],["Inès K.","Barista"]],gr:[["Karim A.","Manager","Gérant","Gerente"],["Chloé D.","Barista"],["Liam P.","Barista"],["Aya S.","Cashier","Caissière","Cajera"]],lv:[["Julie M.","Manager","Gérante","Gerente"],["Marco V.","Barista"],["Emma L.","Barista"],["Hugo F.","Barista"]]};
+function roleName(s){return s.length>2?s[1+LI[lang]]:s[1]}
+var SUPPLIERS=["Laiterie Nord","Torréfaction Rive","Boulangerie Est","Primeurs Atwater","Emballages Plus"];
+
+/* ================= model: log-linear regression (ridge) ================= */
+function features(x){var w=wdi(x.d),f=[1];for(var k=1;k<7;k++)f.push(w===k?1:0);var doy=Math.floor((x.d-new Date(x.d.getFullYear(),0,0))/DAY);f.push(Math.sin(doy/365*2*Math.PI),Math.cos(doy/365*2*Math.PI),x.temp/10,x.wet?1:0,(x.idx||0)/365);return f}
+days.forEach(function(x,i){x.idx=i});
+function solve(A,b){var n=A.length;for(var i=0;i<n;i++){var p=i;for(var r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;var tA=A[i];A[i]=A[p];A[p]=tA;var tb=b[i];b[i]=b[p];b[p]=tb;for(var r2=i+1;r2<n;r2++){var f=A[r2][i]/A[i][i];for(var c=i;c<n;c++)A[r2][c]-=f*A[i][c];b[r2]-=f*b[i]}}var x=new Array(n);for(var i2=n-1;i2>=0;i2--){var s=b[i2];for(var c2=i2+1;c2<n;c2++)s-=A[i2][c2]*x[c2];x[i2]=s/A[i2][i2]}return x}
+function fit(rows,ys){var k=rows[0].length,A=[],b=[];for(var i=0;i<k;i++){A.push(new Array(k).fill(0));b.push(0)}rows.forEach(function(f,r){for(var i=0;i<k;i++){b[i]+=f[i]*ys[r];for(var j=0;j<k;j++)A[i][j]+=f[i]*f[j]}});for(var i3=1;i3<k;i3++)A[i3][i3]+=0.5;return solve(A,b)}
+function pred(w,f){var s=0;for(var i=0;i<w.length;i++)s+=w[i]*f[i];return s}
+function totalSales(x,loc){return loc==="all"?LOCS.reduce(function(a,L){return a+x.loc[L.id].sales},0):x.loc[loc].sales}
+var MODEL={};
+function trainModel(loc){
+  if(MODEL[loc])return MODEL[loc];
+  var tr=days.slice(0,NDAYS-28),te=days.slice(NDAYS-28);
+  var w=fit(tr.map(features),tr.map(function(x){return Math.log(totalSales(x,loc))}));
+  var mape=te.reduce(function(a,x){var p=Math.exp(pred(w,features(x)));return a+Math.abs(p-totalSales(x,loc))/totalSales(x,loc)},0)/te.length;
+  var wAll=fit(days.map(features),days.map(function(x){return Math.log(totalSales(x,loc))}));
+  var res=days.map(function(x){return Math.log(totalSales(x,loc))-pred(wAll,features(x))});
+  var sd=Math.sqrt(res.reduce(function(a,r){return a+r*r},0)/res.length);
+  var fx=[];var FW=[[6,false],[4,true],[3,true],[7,false],[9,false],[11,false],[8,true]];
+  for(var k=1;k<=7;k++){var d=new Date(END.getTime()+k*DAY);var o={d:d,temp:FW[k-1][0],wet:FW[k-1][1],idx:NDAYS-1+k};var p=Math.exp(pred(wAll,features(o)));fx.push({d:d,temp:o.temp,wet:o.wet,p:p,lo:p*Math.exp(-1.28*sd),hi:p*Math.exp(1.28*sd)})}
+  MODEL[loc]={w:wAll,mape:mape,sd:sd,fx:fx};return MODEL[loc];
+}
+
+/* ================= state & filters ================= */
+var state={view:"overview",loc:"all",per:30};
+var VIEWS=[["overview","tOverview"],["sales","tSales"],["menu","tMenu"],["staff","tStaff"],["bonus","tBonus"],["food","tFood"],["invoices","tInv"],["forecast","tFc"]];
+function period(){return days.slice(Math.max(0,NDAYS-state.per))}
+function locIds(){return state.loc==="all"?LOCS.map(function(L){return L.id}):[state.loc]}
+function sumOver(arr,key){return arr.reduce(function(a,x){return a+locIds().reduce(function(b,id){return b+x.loc[id][key]},0)},0)}
+
+/* ================= tooltip ================= */
+var tip=document.getElementById("tip");
+function showTip(e,title,rows){tip.textContent="";tip.appendChild(el("div","t",title));rows.forEach(function(r){var row=el("div","r");var left=el("span");if(r.color){var k=el("i","k");k.style.background=r.color;left.appendChild(k)}left.appendChild(document.createTextNode(r.label));var b=el("b",null,r.value);row.appendChild(b);row.insertBefore(left,b);tip.appendChild(row)});tip.style.display="block";var x=e.clientX+14,y=e.clientY+14,w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=x+"px";tip.style.top=y+"px"}
+function hideTip(){tip.style.display="none"}
+var NS="http://www.w3.org/2000/svg";
+function sv(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function svText(parent,x,y,txt,attrs){var e=sv("text",Object.assign({x:x,y:y,"font-size":11,fill:"#8A86A3","font-family":"DM Sans, system-ui, sans-serif"},attrs||{}),parent);e.textContent=txt;return e}
+function niceStep(x){var p=Math.pow(10,Math.floor(Math.log10(x)));var c=[1,1.5,2,2.5,3,4,5,6,8,10];for(var i=0;i<c.length;i++)if(c[i]*p>=x)return c[i]*p;return 10*p}
+function niceMax(v){return niceStep(v/4)*4}
+function width(c){return Math.max(280,c.clientWidth||600)}
+
+/* ---------- line chart with crosshair ---------- */
+function lineChart(c,o){
+  c.textContent="";var W=width(c),H=o.h||240,m={l:46,r:o.r||14,t:10,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  var s=sv("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":o.label||""},c);
+  var n=o.x.length,ymax=o.ymax||niceMax(Math.max.apply(null,o.series.reduce(function(a,se){return a.concat(se.values.filter(function(v){return v!=null}))},[]).concat(o.band?o.band.hi:[]))),ymin=o.ymin||0;
+  function X(i){return m.l+(n<=1?0:i/(n-1)*iw)}function Y(v){return m.t+ih-(v-ymin)/(ymax-ymin)*ih}
+  for(var g=0;g<=4;g++){var v=ymin+(ymax-ymin)*g/4,y=Y(v);sv("line",{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:g===0?"#C9C4DA":"#ECE9F3","stroke-width":1},s);svText(s,m.l-8,y+4,o.yfmt(v),{"text-anchor":"end"})}
+  var step=Math.ceil(n/(W<500?4:7));for(var i=0;i<n;i+=step)svText(s,X(i),H-8,o.xfmt(o.x[i]),{"text-anchor":"middle"});
+  if(o.band){var pts=[],b=o.band;for(var j=b.from;j<n;j++)pts.push(X(j)+","+Y(b.hi[j-b.from]));for(var j2=n-1;j2>=b.from;j2--)pts.push(X(j2)+","+Y(b.lo[j2-b.from]));sv("polygon",{points:pts.join(" "),fill:b.color,"fill-opacity":.12},s)}
+  if(o.ref!=null){var yr=Y(o.ref);sv("line",{x1:m.l,x2:W-m.r,y1:yr,y2:yr,stroke:"#A9A4BD","stroke-width":1.5},s)}
+  o.series.forEach(function(se){var d="";se.values.forEach(function(v,i){if(v==null)return;d+=(d===""||se.values[i-1]==null?"M":"L")+X(i).toFixed(1)+","+Y(v).toFixed(1)});sv("path",{d:d,fill:"none",stroke:se.hex,"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round","stroke-dasharray":se.dash||""},s);
+    var li=se.values.length-1;while(li>0&&se.values[li]==null)li--;sv("circle",{cx:X(li),cy:Y(se.values[li]),r:4,fill:se.hex,stroke:"#fff","stroke-width":2},s)});
+  var cross=sv("line",{y1:m.t,y2:m.t+ih,stroke:"#A9A4BD","stroke-width":1,visibility:"hidden"},s);
+  var hit=sv("rect",{x:m.l,y:m.t,width:iw,height:ih,fill:"transparent",tabindex:0},s);
+  function at(e){var r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;var i=Math.round((px-m.l)/iw*(n-1));i=Math.max(0,Math.min(n-1,i));cross.setAttribute("x1",X(i));cross.setAttribute("x2",X(i));cross.setAttribute("visibility","visible");
+    var rows=o.series.filter(function(se){return se.values[i]!=null}).map(function(se){return{label:se.name,value:o.yfmt(se.values[i],true),color:se.hex}});if(o.band&&i>=o.band.from)rows.push({label:t("range"),value:o.yfmt(o.band.lo[i-o.band.from],true)+" – "+o.yfmt(o.band.hi[i-o.band.from],true)});showTip(e,o.xfmt(o.x[i],true),rows)}
+  hit.addEventListener("pointermove",at);hit.addEventListener("pointerleave",function(){cross.setAttribute("visibility","hidden");hideTip()});
+  hit.addEventListener("focus",function(){var r=s.getBoundingClientRect();at({clientX:r.right-20,clientY:r.top+30})});hit.addEventListener("blur",hideTip);
+}
+/* ---------- horizontal bars (optionally stacked 2 parts) ---------- */
+function hbars(c,o){
+  c.textContent="";var W=width(c),rowH=34,lab=o.labW||(W<480?110:150),m={l:lab,r:70,t:4,b:4},iw=W-m.l-m.r,H=m.t+m.b+o.rows.length*rowH;
+  var s=sv("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":o.label||""},c);
+  var max=o.max||Math.max.apply(null,o.rows.map(function(r){return r.parts.reduce(function(a,p){return a+p},0)}));
+  o.rows.forEach(function(r,i){var y=m.t+i*rowH+rowH/2;svText(s,m.l-10,y+4,r.label,{"text-anchor":"end",fill:"#55507A","font-size":12});var x=m.l;
+    r.parts.forEach(function(p,j){var w=Math.max(0,p/max*iw-(j<r.parts.length-1?2:0));var last=j===r.parts.length-1;var rx=last?4:0;
+      var path;if(last&&w>4){path="M"+x+","+(y-9)+"h"+(w-4)+"a4,4 0 0 1 4,4v10a4,4 0 0 1 -4,4h"+(-(w-4))+"z"}else{path="M"+x+","+(y-9)+"h"+w+"v18h"+(-w)+"z"}
+      var e=sv("path",{d:path,fill:o.colors[j]},s);x+=w+2});
+    svText(s,x+6,y+4,o.fmt(r.total!=null?r.total:r.parts.reduce(function(a,p){return a+p},0)),{fill:"#221E44","font-size":12});
+    var hit=sv("rect",{x:0,y:y-rowH/2,width:W,height:rowH,fill:"transparent",tabindex:0},s);
+    function show(e){showTip(e,r.label,r.parts.map(function(p,j){return{label:o.names[j],value:o.fmt(p),color:o.colors[j]}}))}
+    hit.addEventListener("pointermove",show);hit.addEventListener("pointerleave",hideTip);hit.addEventListener("focus",function(){var b=hit.getBoundingClientRect();show({clientX:b.left+lab,clientY:b.top})});hit.addEventListener("blur",hideTip)});
+}
+/* ---------- diverging bars (menu changes) ---------- */
+function divBars(c,o){
+  c.textContent="";var W=width(c),narrow=W<560,rowH=narrow?58:46,lab=narrow?0:250,m={l:narrow?4:lab,r:56,t:6,b:6},iw=W-m.l-m.r,H=m.t+m.b+o.rows.length*rowH,mid=m.l+iw*o.zero;
+  var s=sv("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":o.label||""},c);var max=o.max;
+  sv("line",{x1:mid,x2:mid,y1:0,y2:H,stroke:"#C9C4DA","stroke-width":1},s);
+  o.rows.forEach(function(r,i){var y0=m.t+i*rowH,y=narrow?y0+38:y0+rowH/2;
+    if(narrow){svText(s,4,y0+14,r.label,{fill:"#221E44","font-size":12});if(r.sub)svText(s,4,y0+27,r.sub,{"font-size":10})}
+    else{svText(s,m.l-12,y,r.label,{"text-anchor":"end",fill:"#221E44","font-size":12});if(r.sub)svText(s,m.l-12,y+14,r.sub,{"text-anchor":"end","font-size":10.5})}
+    var w=Math.max(6,Math.abs(r.v)/max*(r.v>=0?iw*(1-o.zero):iw*o.zero)-6);var x=r.v>=0?mid+1:mid-1-w;var col=r.v>=0?"#2a78d6":"#e34948";var bh=narrow?14:18;
+    var d=r.v>=0?"M"+x+","+(y-bh/2)+"h"+(w-4)+"a4,4 0 0 1 4,4v"+(bh-8)+"a4,4 0 0 1 -4,4h"+(-(w-4))+"z":"M"+(x+w)+","+(y-bh/2)+"h"+(-(w-4))+"a4,4 0 0 0 -4,4v"+(bh-8)+"a4,4 0 0 0 4,4h"+(w-4)+"z";
+    sv("path",{d:d,fill:col},s);svText(s,r.v>=0?x+w+6:x-6,y+4,(r.v>=0?"+":"−")+o.fmt(Math.abs(r.v)),{"text-anchor":r.v>=0?"start":"end",fill:"#221E44","font-size":12,"font-weight":600});
+    var hit=sv("rect",{x:0,y:y0,width:W,height:rowH,fill:"transparent",tabindex:0},s);function show(e){var rows=[{label:r.v>=0?t("worked"):t("didnt"),value:(r.v>=0?"+":"−")+o.fmt(Math.abs(r.v))+(o.perWeek?" "+t("perWeek"):""),color:col}];if(r.why)rows.push({label:r.why,value:""});showTip(e,r.label,rows)}
+    hit.addEventListener("pointermove",show);hit.addEventListener("pointerleave",hideTip);hit.addEventListener("focus",function(){var bb=hit.getBoundingClientRect();show({clientX:bb.left+40,clientY:bb.top})});hit.addEventListener("blur",hideTip)});
+}
+/* ---------- scatter (menu matrix) ---------- */
+function scatter(c,o){
+  c.textContent="";var W=width(c),H=300,m={l:46,r:14,t:12,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;var s=sv("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":o.label||""},c);
+  var xm=niceMax(Math.max.apply(null,o.pts.map(function(p){return p.x}))),ymin=0.3,ymax=0.9;function X(v){return m.l+v/xm*iw}function Y(v){return m.t+ih-(v-ymin)/(ymax-ymin)*ih}
+  for(var g=0;g<=4;g++){var v=ymin+(ymax-ymin)*g/4;sv("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:g===0?"#C9C4DA":"#ECE9F3"},s);svText(s,m.l-8,Y(v)+4,pct(v,0),{"text-anchor":"end"})}
+  for(var gx=0;gx<=4;gx++){var vx=xm*gx/4;svText(s,X(vx),H-16,num(vx),{"text-anchor":"middle"})}
+  svText(s,m.l+iw/2,H-2,t("popularity"),{"text-anchor":"middle","font-size":10.5});
+  var cx=X(o.xmid),cy=Y(o.ymid);sv("line",{x1:cx,x2:cx,y1:m.t,y2:m.t+ih,stroke:"#C9C4DA"},s);sv("line",{x1:m.l,x2:W-m.r,y1:cy,y2:cy,stroke:"#C9C4DA"},s);
+  if(W>=620){svText(s,W-m.r-4,m.t+12,t("qStars"),{"text-anchor":"end",fill:"#55507A"});svText(s,W-m.r-4,m.t+ih-6,t("qPlow"),{"text-anchor":"end",fill:"#55507A"});svText(s,m.l+6,m.t+12,t("qPuzz"),{fill:"#55507A"});svText(s,m.l+6,m.t+ih-6,t("qDogs"),{fill:"#55507A"})}else{svText(s,W-m.r-4,m.t+12,"↗ ★",{"text-anchor":"end",fill:"#55507A"})}
+  o.pts.forEach(function(p){var g=sv("g",{tabindex:0},s);sv("circle",{cx:X(p.x),cy:Y(p.y),r:12,fill:"transparent"},g);sv("circle",{cx:X(p.x),cy:Y(p.y),r:5,fill:"#6250d6",stroke:"#fff","stroke-width":2},g);
+    if(p.label)svText(s,X(p.x)+8,Y(p.y)-7,p.name,{fill:"#55507A","font-size":10.5});
+    function show(e){showTip(e,p.name,[{label:t("popularity"),value:num(p.x)},{label:t("marginPct"),value:pct(p.y,0)}])}
+    g.addEventListener("pointermove",show);g.addEventListener("pointerleave",hideTip);g.addEventListener("focus",function(){var bb=g.getBoundingClientRect();show({clientX:bb.right,clientY:bb.top})});g.addEventListener("blur",hideTip)});
+}
+/* ---------- heatmap (sequential blue) ---------- */
+var RAMP=["#cde2fb","#b7d3f6","#9ec5f4","#86b6ef","#6da7ec","#5598e7","#3987e5","#2a78d6","#256abf","#1c5cab","#184f95"];
+function heatmap(c,o){
+  c.textContent="";var W=width(c),lab=40,cols=o.cols.length,cw=(W-lab-6)/cols,ch=24,H=o.rows.length*ch+26;var s=sv("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":o.label||""},c);
+  var max=0;o.vals.forEach(function(r){r.forEach(function(v){max=Math.max(max,v)})});
+  o.rows.forEach(function(rn,i){svText(s,lab-6,i*ch+ch/2+4,rn,{"text-anchor":"end",fill:"#55507A"});o.vals[i].forEach(function(v,j){var k=Math.min(RAMP.length-1,Math.floor(v/max*(RAMP.length-1)));var r=sv("rect",{x:lab+j*cw+1,y:i*ch+1,width:cw-2,height:ch-2,rx:3,fill:RAMP[k],tabindex:-1},s);
+    r.addEventListener("pointermove",function(e){showTip(e,rn+" · "+o.cols[j]+":00",[{label:t("salesTotal"),value:money(v)}])});r.addEventListener("pointerleave",hideTip)})});
+  o.cols.forEach(function(cn,j){if(j%2===0||W>600)svText(s,lab+j*cw+cw/2,H-8,cn,{"text-anchor":"middle"})});
+}
+function legend(items,box){var l=el("div","legend");items.forEach(function(it){var sp=el("span");var i=el("i",box?"box":null);i.style.background=it.hex;sp.appendChild(i);sp.appendChild(document.createTextNode(it.name));l.appendChild(sp)});return l}
+function table(head,rows,numCols){var w=el("div","tbl-wrap"),tb=el("table"),tr=el("tr");head.forEach(function(h,i){var th=el("th",numCols&&numCols.indexOf(i)>=0?"num":null,h);tr.appendChild(th)});var th0=el("thead");th0.appendChild(tr);tb.appendChild(th0);var bd=el("tbody");rows.forEach(function(r){var tr2=el("tr");r.forEach(function(v,i){var td=el("td",numCols&&numCols.indexOf(i)>=0?"num":null);if(v instanceof Node)td.appendChild(v);else td.textContent=v;tr2.appendChild(td)});bd.appendChild(tr2)});tb.appendChild(bd);w.appendChild(tb);return w}
+function tableView(head,rows,numCols){var d=el("details","tbl");d.appendChild(el("summary",null,t("viewTable")));d.appendChild(table(head,rows,numCols));return d}
+function card(title,sub){var c=el("div","card");if(title)c.appendChild(el("h3",null,title));if(sub)c.appendChild(el("div","sub",sub));return c}
+function tile(label,value,delta,cls,hero){var c=el("div","card tile"+(hero?" hero":""));c.appendChild(el("div","label",label));c.appendChild(el("div","value",value));if(delta){var d=el("div","delta");if(cls){var b=el("span",cls,delta[0]);d.appendChild(b);d.appendChild(document.createTextNode(" "+delta[1]))}else d.textContent=delta;c.appendChild(d)}return c}
+function insight(kind,text){var r=el("div","insight");r.appendChild(el("span","ic "+kind,kind==="good"?"✓":kind==="info"?"i":"!"));r.appendChild(el("div",null,text));return r}
+function downloadCSV(name,head,rows){var csv=[head].concat(rows).map(function(r){return r.map(function(v){v=String(v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",")}).join("\n");var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+var CHARTS=[];function chartBox(fn){var c=el("div","chart");CHARTS.push({c:c,fn:fn});return c}
+function drawCharts(){CHARTS.forEach(function(x){if(x.c.isConnected&&x.c.offsetParent!==null)x.fn(x.c)})}
+
+/* ================= views ================= */
+function locName(){return state.loc==="all"?t("all"):LOCS.filter(function(L){return L.id===state.loc})[0].name}
+function vOverview(v){
+  var y=LAST,lw=days[NDAYS-8],ids=locIds();var ys=ids.reduce(function(a,id){return a+y.loc[id].sales},0),ls=ids.reduce(function(a,id){return a+lw.loc[id].sales},0);
+  var P=period(),sales=sumOver(P,"sales"),lab=sumOver(P,"labour")/sales,fa=sumOver(P,"foodAct")/sales,fe=sumOver(P,"foodExp")/sales;
+  var wk=days.slice(NDAYS-7),waste=sumOver(wk,"waste");
+  var g=el("div","grid g4");var d=(ys-ls)/ls;
+  g.appendChild(tile(t("ySales"),money(ys),[(d>=0?"▲ ":"▼ ")+pct(Math.abs(d)),t("vsLastWeek")],d>=0?"up-good":"down-bad",true));
+  g.appendChild(tile(t("labourPct"),pct(lab),t("ofSales")));
+  g.appendChild(tile(t("foodPct"),pct(fa),t("foodSub")+" "+pct(fe)));
+  g.appendChild(tile(t("wasteWk"),money(waste),t("wasteSub")));v.appendChild(g);
+  var g2=el("div","grid g2 mt");var a=card(t("alerts"),t("alertsSub"));
+  var lvLab=days.slice(NDAYS-7).reduce(function(s,x){return s+x.loc.lv.labour},0)/days.slice(NDAYS-7).reduce(function(s,x){return s+x.loc.lv.sales},0);
+  var A={en:["Laval: labour cost was "+pct(lvLab)+" of sales this week, above the 30% target. Tuesday and Wednesday afternoons look overstaffed.","Butter is up 12% at Laiterie Nord since September. Your almond croissant margin dropped from 67% to 62%.","Griffintown threw away "+money(days.slice(NDAYS-7).reduce(function(s,x){return s+x.loc.gr.waste},0))+" of food this week, mostly pastries after 3 p.m.","The pumpkin spice latte is your best seasonal launch this year: +"+money(860)+" profit per week."],
+    fr:["Laval : la main-d'œuvre a représenté "+pct(lvLab)+" des ventes cette semaine, au-dessus de la cible de 30 %. Les après-midi de mardi et mercredi semblent trop chargés en personnel.","Le beurre a augmenté de 12 % chez Laiterie Nord depuis septembre. La marge du croissant aux amandes est passée de 67 % à 62 %.","Griffintown a jeté "+money(days.slice(NDAYS-7).reduce(function(s,x){return s+x.loc.gr.waste},0))+" de nourriture cette semaine, surtout des viennoiseries après 15 h.","Le latte citrouille épices est votre meilleur lancement saisonnier de l'année : +"+money(860)+" de profit par semaine."],
+    es:["Laval: la mano de obra fue "+pct(lvLab)+" de las ventas esta semana, arriba de la meta de 30 %. Las tardes de martes y miércoles parecen tener personal de más.","La mantequilla subió 12 % en Laiterie Nord desde septiembre. El margen del croissant de almendra bajó de 67 % a 62 %.","Griffintown desechó "+money(days.slice(NDAYS-7).reduce(function(s,x){return s+x.loc.gr.waste},0))+" de comida esta semana, sobre todo panadería después de las 3 p. m.","El latte de calabaza es su mejor lanzamiento de temporada este año: +"+money(860)+" de ganancia por semana."]}[lang];
+  a.appendChild(insight("crit",A[0]));a.appendChild(insight("warn",A[1]));a.appendChild(insight("warn",A[2]));a.appendChild(insight("good",A[3]));g2.appendChild(a);
+  var c=card(t("dailySales"),t("dailySub"));var D=days.slice(NDAYS-56);var ser=LOCS.filter(function(L){return state.loc==="all"||L.id===state.loc}).map(function(L){return{name:L.name,hex:L.hex,values:D.map(function(x){return x.loc[L.id].sales})}});
+  if(ser.length>1)c.appendChild(legend(ser));c.appendChild(chartBox(function(box){lineChart(box,{x:D.map(function(x){return x.d}),series:ser,xfmt:function(d,full){return full?dayName(d,"long")+" "+dateShort(d):dateShort(d)},yfmt:function(v,full){return full?money(v):compact(v)},label:t("dailySales")})}));
+  c.appendChild(tableView([t("date")].concat(ser.map(function(s){return s.name})),D.slice(-14).map(function(x,i){return[dateShort(x.d)].concat(ser.map(function(s){return money(s.values[s.values.length-14+i])}))}),[1,2,3]));
+  g2.appendChild(c);v.appendChild(g2);
+  var g3=el("div","grid mt");g3.appendChild(pivotCard());v.appendChild(g3);
+}
+function vSales(v){
+  var P=period(),sales=sumOver(P,"sales"),orders=sumOver(P,"orders");var feeTot=CH.reduce(function(a,ch){return a+sales*ch.share*ch.fee},0);
+  var g=el("div","grid g4");g.appendChild(tile(t("salesTotal"),money(sales),locName()+" · "+t("p"+state.per),null,true));g.appendChild(tile(t("orders"),num(orders)));g.appendChild(tile(t("avgTicket"),money(sales/orders,2)));g.appendChild(tile(t("deliveryFees"),money(feeTot),pct(feeTot/sales)+" "+t("ofSales").split("·")[0]));v.appendChild(g);
+  var g2=el("div","grid g2 mt");var c1=card(t("channels"),t("channelsSub"));
+  var rows=CH.map(function(ch){var gross=sales*ch.share;return{label:t(ch.k),parts:[gross*(1-ch.fee),gross*ch.fee],total:gross*(1-ch.fee)}});
+  c1.appendChild(legend([{name:t("net"),hex:"#6250d6"},{name:t("fees"),hex:"#C9C4DA"}],true));c1.appendChild(chartBox(function(b){hbars(b,{rows:rows,colors:["#6250d6","#C9C4DA"],names:[t("net"),t("fees")],fmt:function(x){return cmoney(x)},label:t("channels")})}));
+  c1.appendChild(tableView(["",t("net"),t("fees")],rows.map(function(r){return[r.label,money(r.parts[0]),money(r.parts[1])]}),[1,2]));g2.appendChild(c1);
+  var c2=card(t("heat"),t("heatSub"));var HRS=[7,8,9,10,11,12,13,14,15,16,17,18];var prof=[.06,.13,.13,.09,.07,.12,.11,.07,.06,.06,.05,.05];
+  var rowsH=[0,1,2,3,4,5,6].map(function(w){return dayName(new Date(2026,9,19+w))});var avgDay=sales/state.per;
+  var vals=[0,1,2,3,4,5,6].map(function(w){return HRS.map(function(h,j){var wk=w>=5;var p=prof[j]*(wk&&j<3?0.8:1)*(wk&&j>=3&&j<8?1.25:1);return avgDay*WD[w]/1.02*p})});
+  c2.appendChild(chartBox(function(b){heatmap(b,{rows:rowsH,cols:HRS,vals:vals,label:t("heat")})}));var sc=el("div","legend");sc.appendChild(document.createTextNode(t("low")));var bar=el("span");bar.style.cssText="display:inline-block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,"+RAMP[0]+","+RAMP[10]+")";sc.appendChild(bar);sc.appendChild(document.createTextNode(t("high")));c2.appendChild(sc);
+  c2.appendChild(tableView([t("day")].concat(HRS.map(function(h){return h+"h"})),rowsH.map(function(r,i){return[r].concat(vals[i].map(function(x){return compact(x)}))}),HRS.map(function(_,i){return i+1})));g2.appendChild(c2);v.appendChild(g2);
+  var c3=card(t("topItems"),t("topSub"));var f=state.per/7*(state.loc==="all"?1:LOCS.filter(function(L){return L.id===state.loc})[0].base/10900);
+  var it=ITEMS.map(function(x){return{name:iname(x),rev:x.p*x.u*f,units:x.u*f,m:1-x.c/x.p}}).sort(function(a,b){return b.rev-a.rev}).slice(0,8);
+  c3.appendChild(chartBox(function(b){hbars(b,{rows:it.map(function(x){return{label:x.name,parts:[x.rev]}}),colors:["#6250d6"],names:[t("revenue")],fmt:function(x){return cmoney(x)},label:t("topItems")})}));
+  c3.appendChild(tableView([t("item"),t("revenue"),t("units"),t("margin")],it.map(function(x){return[x.name,money(x.rev),num(x.units),pct(x.m,0)]}),[1,2,3]));var g3=el("div","grid mt");g3.appendChild(c3);v.appendChild(g3);
+}
+function vMenu(v){
+  var c=card(t("menuChanges"),t("menuChangesSub"));c.appendChild(legend([{name:t("worked"),hex:"#2a78d6"},{name:t("didnt"),hex:"#e34948"}],true));
+  var rows=CHANGES.map(function(ch){return{label:ch.txt[LI[lang]],sub:dateShort(ch.d)+" "+ch.d.getFullYear()+" · "+ch.why[LI[lang]],why:ch.why[LI[lang]],v:ch.eff}});
+  c.appendChild(chartBox(function(b){divBars(b,{rows:rows,zero:0.3,max:1300,perWeek:true,fmt:function(x){return money(x)},label:t("menuChanges")})}));
+  c.appendChild(el("div","note",t("mlNote")));
+  c.appendChild(tableView([t("item"),t("date"),t("change"),""],CHANGES.map(function(ch){var chip=el("span","chip "+(ch.eff>=0?"ok":"crit"),ch.eff>=0?t("worked"):t("didnt"));return[ch.txt[LI[lang]],dateShort(ch.d),(ch.eff>=0?"+":"−")+money(Math.abs(ch.eff))+" "+t("perWeek"),chip]}),[2]));
+  v.appendChild(c);
+  var c2=card(t("matrix"),t("matrixSub"));var pts=ITEMS.map(function(x){return{name:iname(x),x:x.u,y:1-x.c/x.p}});var xs=pts.map(function(p){return p.x}).sort(function(a,b){return a-b});var xmid=xs[Math.floor(xs.length/2)];
+  var LBL=[0,6,15,14];pts.forEach(function(p,i){p.label=LBL.indexOf(i)>=0});
+  c2.appendChild(chartBox(function(b){scatter(b,{pts:pts,xmid:xmid,ymid:0.7,label:t("matrix")})}));var qk=el("div","note");qk.textContent="↗ "+t("qStars")+" · ↘ "+t("qPlow")+" · ↖ "+t("qPuzz")+" · ↙ "+t("qDogs");c2.appendChild(qk);
+  c2.appendChild(tableView([t("item"),t("popularity"),t("marginPct")],pts.map(function(p){return[p.name,num(p.x),pct(p.y,0)]}),[1,2]));var g=el("div","grid mt");g.appendChild(c2);v.appendChild(g);
+}
+function vStaff(v){
+  var P=period(),sch=sumOver(P,"sched"),wk=sumOver(P,"worked"),late=sumOver(P,"late");var ot=Math.max(0,wk-sch)*0.55;
+  var g=el("div","grid g4");g.appendChild(tile(t("hSched"),num(sch)));g.appendChild(tile(t("hWorked"),num(wk),[(wk>sch?"+":"")+pct((wk-sch)/sch),""],wk>sch*1.02?"down-bad":"up-good"));g.appendChild(tile(t("overtime"),num(ot)));g.appendChild(tile(t("late"),num(late)));v.appendChild(g);
+  var c=card(t("labourByDay"),t("labourByDaySub"));var D=days.slice(Math.max(0,NDAYS-Math.max(state.per,28)));var ser=LOCS.filter(function(L){return state.loc==="all"||L.id===state.loc}).map(function(L){return{name:L.name,hex:L.hex,values:D.map(function(x){return x.loc[L.id].labour/x.loc[L.id].sales})}});
+  if(ser.length>1)c.appendChild(legend(ser));c.appendChild(chartBox(function(b){lineChart(b,{x:D.map(function(x){return x.d}),series:ser,ymin:0.15,ymax:0.45,ref:0.30,xfmt:function(d,full){return full?dayName(d,"long")+" "+dateShort(d):dateShort(d)},yfmt:function(x){return pct(x,0)},label:t("labourByDay")})}));
+  c.appendChild(tableView([t("date")].concat(ser.map(function(s){return s.name})),D.slice(-14).map(function(x,i){return[dateShort(x.d)].concat(ser.map(function(s){return pct(s.values[s.values.length-14+i])}))}),[1,2,3]));var g2=el("div","grid mt");g2.appendChild(c);v.appendChild(g2);
+  var c2=card(t("timesheet"),t("timesheetSub"));var rows=[],csv=[];var R2=rng(7);
+  locIds().forEach(function(id){STAFF[id].forEach(function(p,i){var sh=i===0?40:Math.round(24+R2()*14),wh=Math.round((sh+(R2()-.35)*4)*4)/4;var fl=wh>40?t("overtime"):(i===2&&id==="lv")?t("late"):"";var chip=el("span","chip "+(fl?"warn":"ok"),fl||t("ok"));var L=LOCS.filter(function(x){return x.id===id})[0].name;rows.push([p[0],roleName(p)+" · "+L,num(sh,0),num(wh,2),chip]);csv.push([p[0],roleName(p),L,sh,wh,fl||"OK"])})});
+  c2.appendChild(table([t("employee"),t("role"),t("sched"),t("workedC"),t("flag")],rows,[2,3]));var b=el("button","btn mt",t("exportPay"));b.type="button";b.addEventListener("click",function(){downloadCSV("timesheets-demo.csv",[t("employee"),t("role"),t("fLoc"),t("sched"),t("workedC"),t("flag")],csv)});c2.appendChild(b);var g3=el("div","grid mt");g3.appendChild(c2);v.appendChild(g3);
+}
+function vBonus(v){
+  var c0=card(t("bonusTitle"),t("bonusSub"));v.appendChild(c0);var g=el("div","grid g3 mt");
+  var M=days.slice(NDAYS-30);
+  LOCS.filter(function(L){return state.loc==="all"||L.id===state.loc}).forEach(function(L){var s=M.reduce(function(a,x){return a+x.loc[L.id].sales},0),tgt=L.base*30*1.12,lab=M.reduce(function(a,x){return a+x.loc[L.id].labour},0)/s,wa=M.reduce(function(a,x){return a+x.loc[L.id].waste},0)/s,rev={pl:4.7,gr:4.6,lv:4.5}[L.id];
+    var K=[[t("kSales"),s/tgt>=1,pct(s/tgt,0),300,Math.min(1,s/tgt)],[t("kLabour"),lab<=0.30,pct(lab),250,Math.min(1,0.30/lab)],[t("kWaste"),wa<=0.04,pct(wa),150,Math.min(1,0.04/wa)],[t("kReviews"),rev>=4.6,num(rev,1)+" ★",100,Math.min(1,rev/4.6)]];
+    var c=el("div","card mgr");var mgr=STAFF[L.id][0];var h=el("h3",null,L.name+" · "+mgr[0]);c.appendChild(h);var tot=0;
+    K.forEach(function(k){if(k[1])tot+=k[3];var r=el("div","kpi");r.appendChild(el("div",null,k[0]));r.appendChild(el("span","chip "+(k[1]?"ok":"crit"),(k[1]?t("reached"):t("notReached"))));var m=el("div","tgt",k[2]+" · "+t("bonus")+" "+money(k[3]));r.appendChild(m);r.appendChild(el("div","tgt",k[1]?"+"+money(k[3]):"—"));var mt=el("div","meter");mt.style.gridColumn="1 / -1";var bb=el("b");bb.style.width=(k[4]*100).toFixed(0)+"%";bb.style.background=k[1]?"#0ca30c":"#fab219";mt.appendChild(bb);r.appendChild(mt);c.appendChild(r)});
+    var tb=el("div");tb.appendChild(el("div","tgt",t("bonus")));tb.appendChild(el("div","bonus-total",money(tot)+" / "+money(800)));c.appendChild(tb);g.appendChild(c)});
+  v.appendChild(g);
+  var c2=card(t("tips"),t("tipsSub"));var pool=state.loc==="all"?3840:{pl:1520,gr:1290,lv:1030}[state.loc];var rows=[];var all=[];locIds().forEach(function(id){STAFF[id].slice(1).forEach(function(p,i){all.push({n:p[0],r:roleName(p),h:22+((p[0].length*7+i*5)%16)})})});var H=all.reduce(function(a,x){return a+x.h},0);
+  all.forEach(function(x){rows.push([x.n,x.r,num(x.h),money(pool*x.h/H,2)])});c2.appendChild(table([t("employee"),t("role"),t("hours"),t("share")],rows,[2,3]));var g2=el("div","grid mt");g2.appendChild(c2);v.appendChild(g2);
+}
+function vFood(v){
+  var P=period(),s=sumOver(P,"sales"),fe=sumOver(P,"foodExp"),fa=sumOver(P,"foodAct"),wa=sumOver(P,"waste");
+  var g=el("div","grid g4");g.appendChild(tile(t("fcExpected"),pct(fe/s)));g.appendChild(tile(t("fcActual"),pct(fa/s),["+"+num((fa-fe)/s*100,1)+" pts",""],"down-bad"));g.appendChild(tile(t("fcGap"),money(fa-fe),t("fcGapSub"),null,true));g.appendChild(tile(t("wasteWk").replace(/ this week| cette semaine| esta semana/,""),money(wa),t("wasteSub")));v.appendChild(g);
+  var g2=el("div","grid g2 mt");var c1=card(t("wasteCat"),t("wasteCatSub"));var CAT=[[["Pastries","Viennoiseries","Panadería"],.41],[["Dairy","Produits laitiers","Lácteos"],.22],[["Sandwiches","Sandwichs","Sándwiches"],.19],[["Produce","Fruits et légumes","Frutas y verduras"],.12],[["Coffee & tea","Café et thé","Café y té"],.06]];
+  var rows=CAT.map(function(x){return{label:x[0][LI[lang]],parts:[wa*x[1]]}});c1.appendChild(chartBox(function(b){hbars(b,{rows:rows,colors:["#6250d6"],names:[t("wasteCat")],fmt:function(x){return money(x)},label:t("wasteCat")})}));
+  c1.appendChild(tableView(["",t("amount")],rows.map(function(r){return[r.label,money(r.parts[0])]}),[1]));g2.appendChild(c1);
+  var c2=card(t("prices"),t("pricesSub"));var PR=[[["Butter (kg)","Beurre (kg)","Mantequilla (kg)"],"Laiterie Nord",9.8,10.98],[["Milk 3.25% (4 L)","Lait 3,25 % (4 L)","Leche 3.25 % (4 L)"],"Laiterie Nord",6.45,6.7],[["Oat milk (case)","Lait d'avoine (caisse)","Leche de avena (caja)"],"Laiterie Nord",38,36.5],[["Espresso beans (kg)","Grains espresso (kg)","Café en grano (kg)"],"Torréfaction Rive",31,32.5],[["Avocados (case)","Avocats (caisse)","Aguacates (caja)"],"Primeurs Atwater",54,61],[["Cups 12 oz (1000)","Gobelets 12 oz (1000)","Vasos 12 oz (1000)"],"Emballages Plus",118,118]];
+  c2.appendChild(table([t("product"),t("supplier"),t("before"),t("now"),t("change")],PR.map(function(p){var ch=(p[3]-p[2])/p[2];var chip=el("span","chip "+(ch>0.05?"crit":ch>0?"warn":"ok"),(ch>0?"▲ ":ch<0?"▼ ":"")+pct(Math.abs(ch)));return[p[0][LI[lang]],p[1],money(p[2],2),money(p[3],2),chip]}),[2,3]));g2.appendChild(c2);v.appendChild(g2);
+  var c3=card(t("savings"),t("savingsSub"));var SV={en:[["Bake 20% fewer pastries after 2 p.m. at Griffintown",6200],["Switch avocado supplier or raise avocado toast by $1",4100],["Portion control on sandwiches (scale at the line)",3300],["Move butter to a fixed-price contract",1900]],fr:[["Cuire 20 % moins de viennoiseries après 14 h à Griffintown",6200],["Changer de fournisseur d'avocats ou hausser la rôtie de 1 $",4100],["Contrôle des portions des sandwichs (balance au comptoir)",3300],["Passer le beurre à un contrat à prix fixe",1900]],es:[["Hornear 20 % menos panadería después de las 2 p. m. en Griffintown",6200],["Cambiar de proveedor de aguacate o subir $1 el pan con aguacate",4100],["Control de porciones en sándwiches (báscula en barra)",3300],["Pasar la mantequilla a un contrato de precio fijo",1900]]}[lang];
+  SV.forEach(function(x){c3.appendChild(insight("good",x[0]+" — "+money(x[1])+" "+t("perYear")))});var g3=el("div","grid mt");g3.appendChild(c3);v.appendChild(g3);
+}
+function vInvoices(v){
+  var R3=rng(99),inv=[];for(var i=0;i<12;i++){var d=new Date(END.getTime()-i*2.6*DAY);var sup=SUPPLIERS[i%5];var amt=Math.round((sup==="Torréfaction Rive"?900:sup==="Boulangerie Est"?700:sup==="Emballages Plus"?420:560)*(0.7+R3()*0.6)*100)/100;var st=i===1||i===6?"stPrice":i===4?"stMissing":"stMatched";inv.push({d:d,sup:sup,amt:amt,st:st,no:"INV-"+(48210-i*7)})}
+  var total=inv.reduce(function(a,x){return a+x.amt},0);var s30=sumOver(days.slice(NDAYS-30),"sales");
+  var g=el("div","grid g4");g.appendChild(tile(t("autoSaved"),num(11.5,1)+" h",null,null,true));g.appendChild(tile(t("gst"),money(s30*0.05)));g.appendChild(tile(t("qst"),money(s30*0.09975)));g.appendChild(tile(t("amount"),money(total),t("bySupplierSub")));v.appendChild(g);
+  var g2=el("div","grid g2 mt");var c=card(t("invTitle"),t("invSub"));
+  c.appendChild(table([t("date"),t("supplier"),"#",t("amount"),t("status")],inv.map(function(x){var ch=el("span","chip "+(x.st==="stMatched"?"ok":x.st==="stPrice"?"warn":"crit"),t(x.st));return[dateShort(x.d),x.sup,x.no,money(x.amt,2),ch]}),[3]));
+  var b=el("button","btn mt",t("exportAcc"));b.type="button";b.addEventListener("click",function(){downloadCSV("invoices-demo.csv",[t("date"),t("supplier"),"#",t("amount"),t("status")],inv.map(function(x){return[x.d.toISOString().slice(0,10),x.sup,x.no,x.amt.toFixed(2),t(x.st)]}))});c.appendChild(b);g2.appendChild(c);
+  var c2=card(t("bySupplier"),t("bySupplierSub"));var by={};inv.forEach(function(x){by[x.sup]=(by[x.sup]||0)+x.amt});var rows=Object.keys(by).map(function(k){return{label:k,parts:[by[k]]}}).sort(function(a,b){return b.parts[0]-a.parts[0]});
+  c2.appendChild(chartBox(function(bx){hbars(bx,{rows:rows,colors:["#6250d6"],names:[t("amount")],fmt:function(x){return money(x)},label:t("bySupplier"),labW:130})}));c2.appendChild(tableView([t("supplier"),t("amount")],rows.map(function(r){return[r.label,money(r.parts[0],2)]}),[1]));g2.appendChild(c2);v.appendChild(g2);
+}
+function vForecast(v){
+  var M=trainModel(state.loc);var hist=days.slice(NDAYS-21);
+  var x=hist.map(function(h){return h.d}).concat(M.fx.map(function(f){return f.d}));var act=hist.map(function(h){return totalSales(h,state.loc)}).concat(M.fx.map(function(){return null}));
+  var fc=hist.map(function(_,i){return i===hist.length-1?act[i]:null}).concat(M.fx.map(function(f){return f.p}));
+  var g=el("div","grid g4");var wk=M.fx.reduce(function(a,f){return a+f.p},0);g.appendChild(tile(t("forecast")+" · 7 "+(lang==="en"?"days":lang==="fr"?"jours":"días"),money(wk),locName(),null,true));g.appendChild(tile(t("accuracy"),"± "+pct(M.mape,1),t("accuracySub")));
+  var best=M.fx.slice().sort(function(a,b){return b.p-a.p})[0];g.appendChild(tile(dayName(best.d,"long"),money(best.p),t("forecast")));var low=M.fx.slice().sort(function(a,b){return a.p-b.p})[0];g.appendChild(tile(dayName(low.d,"long"),money(low.p),t("forecast")));v.appendChild(g);
+  var c=card(t("fcTitle"),t("fcSub"));c.appendChild(legend([{name:t("actual"),hex:"#6250d6"},{name:t("forecast"),hex:"#2F7F79"},{name:t("range"),hex:"rgba(47,127,121,.25)"}]));
+  c.appendChild(chartBox(function(b){lineChart(b,{x:x,series:[{name:t("actual"),hex:"#6250d6",values:act},{name:t("forecast"),hex:"#2F7F79",values:fc}],band:{from:hist.length,lo:M.fx.map(function(f){return f.lo}),hi:M.fx.map(function(f){return f.hi}),color:"#2F7F79"},xfmt:function(d,full){return full?dayName(d,"long")+" "+dateShort(d):dateShort(d)},yfmt:function(v2,full){return full?money(v2):compact(v2)},label:t("fcTitle")})}));
+  c.appendChild(tableView([t("date"),t("forecast"),t("range")],M.fx.map(function(f){return[dayName(f.d,"long")+" "+dateShort(f.d),money(f.p),money(f.lo)+" – "+money(f.hi)]}),[1]));var g2=el("div","grid g2 mt");g2.appendChild(c);
+  var c2=card(t("drivers"),t("driversSub"));var w=M.w;var eff=[[t("dSat"),Math.exp(w[5])-1],[t("dSun"),Math.exp(w[6])-1],[t("dFri"),Math.exp(w[4])-1],[t("dTemp"),Math.exp(w[9]*0.5)-1],[t("dRain"),Math.exp(w[10])-1],[t("dTrend"),Math.exp(w[11])-1]];
+  c2.appendChild(legend([{name:"+",hex:"#2a78d6"},{name:"−",hex:"#e34948"}],true));
+  c2.appendChild(chartBox(function(b){divBars(b,{rows:eff.map(function(e){return{label:e[0],sub:"",why:"",v:e[1]}}),zero:0.25,max:Math.max.apply(null,eff.map(function(e){return Math.abs(e[1])}))*1.25,fmt:function(z){return pct(z,0)},label:t("drivers")})}));
+  c2.appendChild(tableView(["",t("change")],eff.map(function(e){return[e[0],(e[1]>=0?"+":"−")+pct(Math.abs(e[1]),0)]}),[1]));g2.appendChild(c2);v.appendChild(g2);
+  var c3=card(t("plan"),t("planSub"));var share=state.loc==="all"?1:LOCS.filter(function(L){return L.id===state.loc})[0].base/10900;
+  c3.appendChild(table([t("day"),t("weather"),t("forecast"),t("staffH"),t("croissants")],M.fx.map(function(f){return[dayName(f.d,"long")+" "+dateShort(f.d),f.temp+" °C · "+(f.wet?(f.temp<1?t("snow"):t("rain")):t("sun")),money(f.p),num(f.p/82,0),num(f.p*0.031/1,0)]}),[2,3,4]));var g3=el("div","grid mt");g3.appendChild(c3);v.appendChild(g3);
+}
+
+var PV={rows:"loc",cols:"wd",metric:"sales"};
+function pivotCard(){
+  var c=card(t("pvTitle"),t("pvSub"));
+  var DIMS=[["loc","dLoc"],["month","dMonth"],["week","dWeek"],["wd","dWd"]];
+  var MET=[["sales","mSales"],["orders","mOrders"],["ticket","mTicket"],["labour","mLabour"],["labpct","mLabPct"],["waste","mWaste"],["hours","mHours"]];
+  var bar=el("div","filters");
+  function sel(lbl,key,opts,none){var l=el("label");l.appendChild(el("span",null,t(lbl)));var sl=el("select");if(none){var o0=el("option",null,t("pvNone"));o0.value="";sl.appendChild(o0)}opts.forEach(function(o){var op=el("option",null,t(o[1]));op.value=o[0];if(PV[key]===o[0])op.selected=true;sl.appendChild(op)});sl.addEventListener("change",function(){PV[key]=sl.value;if(PV.rows===PV.cols&&key==="rows")PV.cols="";draw()});l.appendChild(sl);bar.appendChild(l);return sl}
+  sel("pvRows","rows",DIMS);sel("pvCols","cols",DIMS,true);sel("pvMetric","metric",MET);c.appendChild(bar);
+  var out=el("div");c.appendChild(out);var btn=el("button","btn mt",t("exportPv"));btn.type="button";c.appendChild(btn);var last=null;
+  function key(dim,x,id){if(dim==="loc")return LOCS.filter(function(L){return L.id===id})[0].name;if(dim==="month")return x.d.getFullYear()*100+x.d.getMonth();if(dim==="week"){var m=new Date(x.d.getTime()-wdi(x.d)*DAY);return m.getTime()}if(dim==="wd")return wdi(x.d);return "all"}
+  function label(dim,k){if(dim==="month")return new Intl.DateTimeFormat(LOC[lang],{month:"short",year:"numeric"}).format(new Date(Math.floor(k/100),k%100,1));if(dim==="week")return dateShort(new Date(+k));if(dim==="wd")return dayName(new Date(2026,9,19+(+k)));if(dim==="all")return t("total");return k}
+  function val(a){if(!a)return null;var m=PV.metric;if(m==="sales")return a.sales;if(m==="orders")return a.orders;if(m==="ticket")return a.sales/a.orders;if(m==="labour")return a.labour;if(m==="labpct")return a.labour/a.sales;if(m==="waste")return a.waste;if(m==="hours")return a.worked}
+  function fmt(v){if(v==null)return "—";var m=PV.metric;if(m==="labpct")return pct(v);if(m==="ticket")return money(v,2);if(m==="orders"||m==="hours")return num(v);return money(v)}
+  function add(o,x){o=o||{sales:0,orders:0,labour:0,waste:0,worked:0};o.sales+=x.sales;o.orders+=x.orders;o.labour+=x.labour;o.waste+=x.waste;o.worked+=x.worked;return o}
+  function draw(){
+    var rd=PV.rows,cd=PV.cols||"all",cells={},rT={},cT={},G=null,rk={},ck={};
+    period().forEach(function(x){locIds().forEach(function(id){var L=x.loc[id],r=key(rd,x,id),cc=cd==="all"?"all":key(cd,x,id);rk[r]=1;ck[cc]=1;var k=r+"|"+cc;cells[k]=add(cells[k],L);rT[r]=add(rT[r],L);cT[cc]=add(cT[cc],L);G=add(G,L)})});
+    function sortK(dim,o){var ks=Object.keys(o);if(dim==="loc")return LOCS.map(function(L){return L.name}).filter(function(n){return o[n]});return ks.map(Number).sort(function(a,b){return a-b})}
+    var R=sortK(rd,rk),C=cd==="all"?["all"]:sortK(cd,ck);
+    var vals=[];R.forEach(function(r){C.forEach(function(cc){var v=val(cells[r+"|"+cc]);if(v!=null)vals.push(v)})});var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+    var SH=["#F4F0FF","#E9E2FF","#DCD1FF","#CDBFFF","#BDAAFB"];
+    var w=el("div","tbl-wrap"),tb=el("table"),th=el("thead"),tr=el("tr");tr.appendChild(el("th",null,t(DIMS.filter(function(d){return d[0]===rd})[0][1])));
+    C.forEach(function(cc){tr.appendChild(el("th","num",label(cd,cc)))});if(cd!=="all")tr.appendChild(el("th","num",t("total")));th.appendChild(tr);tb.appendChild(th);var bd=el("tbody");
+    var csv=[[t(DIMS.filter(function(d){return d[0]===rd})[0][1])].concat(C.map(function(cc){return label(cd,cc)})).concat(cd!=="all"?[t("total")]:[])];
+    R.forEach(function(r){var row=el("tr");row.appendChild(el("td",null,label(rd,r)));var cr=[label(rd,r)];C.forEach(function(cc){var v=val(cells[r+"|"+cc]);var td=el("td","num",fmt(v));if(v!=null&&mx>mn){var k=Math.round((v-mn)/(mx-mn)*(SH.length-1));td.style.background=SH[k]}row.appendChild(td);cr.push(v==null?"":(+v).toFixed(PV.metric==="labpct"?4:2))});
+      if(cd!=="all"){var tv=val(rT[r]);var tt=el("td","num",fmt(tv));tt.style.fontWeight="600";row.appendChild(tt);cr.push((+tv).toFixed(PV.metric==="labpct"?4:2))}bd.appendChild(row);csv.push(cr)});
+    var ft=el("tr");var f0=el("td",null,t("total"));f0.style.fontWeight="600";ft.appendChild(f0);var fr=[t("total")];C.forEach(function(cc){var v=val(cT[cc]);var td=el("td","num",fmt(v));td.style.fontWeight="600";ft.appendChild(td);fr.push((+v).toFixed(PV.metric==="labpct"?4:2))});if(cd!=="all"){var gv=val(G);var gt=el("td","num",fmt(gv));gt.style.fontWeight="700";ft.appendChild(gt);fr.push((+gv).toFixed(PV.metric==="labpct"?4:2))}ft.style.borderTop="2px solid #C9C4DA";bd.appendChild(ft);csv.push(fr);
+    tb.appendChild(bd);w.appendChild(tb);out.textContent="";out.appendChild(w);last=csv;
+  }
+  btn.addEventListener("click",function(){downloadCSV("pivot-demo.csv",last[0],last.slice(1))});
+  draw();return c;
+}
+var RENDER={overview:vOverview,sales:vSales,menu:vMenu,staff:vStaff,bonus:vBonus,food:vFood,invoices:vInvoices,forecast:vForecast};
+
+/* ================= render & controls ================= */
+function render(){
+  CHARTS=[];hideTip();
+  VIEWS.forEach(function(vw){var sec=document.getElementById("v-"+vw[0]);sec.hidden=vw[0]!==state.view;sec.textContent=""});
+  var sec=document.getElementById("v-"+state.view);RENDER[state.view](sec);
+  sec.style.animation="none";void sec.offsetWidth;sec.style.animation="";
+  requestAnimationFrame(drawCharts);
+  document.getElementById("fPer").parentNode.style.display=(state.view==="menu"||state.view==="bonus"||state.view==="forecast"||state.view==="invoices")?"none":"";
+}
+function buildControls(){
+  var nav=document.getElementById("tabs");nav.textContent="";VIEWS.forEach(function(vw){var b=el("button",null,t(vw[1]));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",vw[0]===state.view?"true":"false");b.addEventListener("click",function(){state.view=vw[0];try{history.replaceState(null,"","#"+vw[0])}catch(e){}buildControls();render()});nav.appendChild(b)});
+  var fl=document.getElementById("fLoc");fl.textContent="";[["all",t("all")]].concat(LOCS.map(function(L){return[L.id,L.name]})).forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];if(o[0]===state.loc)op.selected=true;fl.appendChild(op)});
+  var fp=document.getElementById("fPer");fp.textContent="";[7,30,90,365].forEach(function(p){var op=el("option",null,t("p"+p));op.value=p;if(p===state.per)op.selected=true;fp.appendChild(op)});
+  document.querySelectorAll("[data-i]").forEach(function(e){e.textContent=t(e.getAttribute("data-i"))});
+  document.querySelectorAll(".lang-switch button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-lang")===lang?"true":"false")});
+  document.documentElement.lang=lang;document.title=t("title");document.querySelectorAll('a.back,a.logo').forEach(function(x){x.setAttribute("href","index.html?lang="+lang)});
+}
+document.getElementById("fLoc").addEventListener("change",function(e){state.loc=e.target.value;render()});
+document.getElementById("fPer").addEventListener("change",function(e){state.per=+e.target.value;render()});
+document.querySelectorAll(".lang-switch button").forEach(function(b){b.addEventListener("click",function(){lang=b.getAttribute("data-lang");try{localStorage.setItem("lang",lang)}catch(e){}buildControls();render()})});
+var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(drawCharts,150)});
+var q=(location.search.match(/[?&]lang=(en|fr|es)/)||[])[1];
+try{var nv=(navigator.language||"").slice(0,2).toLowerCase();lang=q||localStorage.getItem("lang")||(nv==="fr"||nv==="es"?nv:"en")}catch(e){lang=q||"en"}
+if(!LI.hasOwnProperty(lang))lang="en";
+var h=(location.hash||"").slice(1);if(RENDER[h])state.view=h;
+buildControls();render();
+window.addEventListener("hashchange",function(){var h2=(location.hash||"").slice(1);if(RENDER[h2]&&h2!==state.view){state.view=h2;buildControls();render();scrollTo(0,0)}});
+})();
+</script>
+</body>
+</html>

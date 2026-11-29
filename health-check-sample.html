@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data health check · Sample report</title>
+<meta name="description" content="What a free data health check looks like: conflicting definitions, undocumented columns, source conflicts, a sample data dictionary and graph.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236247E0'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='34' text-anchor='middle' fill='%23FFFFFF'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--text:#221E44;--muted:#55507A;--border:#E4DEF5;--pop:#6247E0;--teal:#2F6F69;--coral:#FE9179;--bar:#6250d6;--track:#ECE8FB;--sans:'DM Sans',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--sans);color:var(--text);line-height:1.55;background:#F6F3FF linear-gradient(180deg,#FFE6F0 0%,#F1E4FF 25%,#E2EAFF 55%,#DDF0F4 85%,#F6F3FF 100%) fixed;min-height:100vh}
+a{color:#5A3FCF}
+.wrap{max-width:900px;margin:0 auto;padding-inline:16px}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+header .wrap{max-width:1080px;display:flex;align-items:center;gap:14px;padding-block:10px}
+.logo{font-family:var(--serif);font-size:1.3rem;text-decoration:none;color:var(--text)}.logo span{color:#5A3FCF}
+.back{font-size:.86rem;color:var(--muted);text-decoration:none}.sp{flex:1}
+.ls{display:inline-flex;border:1px solid var(--border);border-radius:100px;padding:2px;background:rgba(255,255,255,.6)}
+.ls button{border:0;background:none;border-radius:100px;padding:4px 9px;font:inherit;font-family:var(--mono);font-size:.74rem;cursor:pointer;color:var(--muted)}
+.ls button[aria-pressed="true"]{background:#D9CCFF;color:var(--text)}
+.btn{display:inline-flex;align-items:center;padding:9px 18px;border-radius:100px;border:1px solid var(--border);background:#fff;color:var(--text);text-decoration:none;font-weight:500;font-size:.9rem;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--pop);border-color:var(--pop);color:#fff;box-shadow:0 6px 18px rgba(98,71,224,.25)}
+@media (max-width:430px){header .btn.primary{display:none}}
+.paper{background:#fff;border:1px solid var(--border);border-radius:22px;box-shadow:0 24px 60px rgba(80,60,160,.12);margin:28px auto 0;padding:34px 36px}
+@media (max-width:600px){.paper{padding:22px 18px}}
+.badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);background:#F4FBF9;border:1px solid #CFEAE3;border-radius:100px;padding:5px 12px}
+.badge::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--coral)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(2rem,4.5vw,2.8rem);line-height:1.1;margin:12px 0 2px}
+.co{font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:12px}.meta span{font-size:.78rem;color:var(--muted);background:#F7F5FD;border:1px solid var(--border);border-radius:100px;padding:3px 10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 6px}
+@media (max-width:700px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{border:1px solid var(--border);border-radius:16px;padding:14px 16px;background:#FBFAFF}
+.kpi b{display:block;font-family:var(--serif);font-weight:400;font-size:2.3rem;line-height:1.05}
+.kpi span{font-size:.84rem;color:var(--muted)}
+section{margin-top:32px;padding-top:24px;border-top:1px solid var(--border)}
+h2{font-family:var(--serif);font-weight:400;font-size:1.6rem;line-height:1.2}
+.sub{color:var(--muted);font-size:.92rem;margin:4px 0 14px}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:minmax(150px,230px) 1fr 76px;gap:12px;align-items:center;border-radius:10px;padding:4px 6px;margin:0 -6px}
+.bar:hover{background:#F7F5FD}
+.bl b{display:block;font-size:.92rem}.bl small{display:block;font-size:.78rem;color:var(--muted);line-height:1.3}
+.bt{height:12px;background:var(--track);border-radius:4px;overflow:hidden}.bf{height:100%;background:var(--bar);border-radius:4px}
+.bv{font-family:var(--mono);font-size:.86rem;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.bar{grid-template-columns:1fr 70px}.bl{grid-column:1/-1}}
+.note{margin-top:12px;font-weight:500;color:#4A33B8}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:14px}
+th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);padding:8px 8px}
+td{padding:9px 8px;border-bottom:1px solid #F0ECFA;vertical-align:top}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+code{font-family:var(--mono);font-size:.78rem;background:#F4F1FD;padding:2px 6px;border-radius:6px;word-break:break-all}
+.tw{overflow-x:auto}
+.issues{list-style:none;padding:0;display:grid;gap:8px}
+.issues li{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:.92rem}
+.sev{flex:none;width:84px;font-size:.74rem;font-weight:600;border-radius:100px;padding:2px 8px;text-align:center}
+.sev-h{background:#FDE4E4;color:#A1262B}.sev-m{background:#FFF0D6;color:#8A5300}.sev-l{background:#EEF0F3;color:#4B5563}
+.pill{display:inline-block;font-size:.74rem;font-weight:600;border-radius:100px;padding:2px 9px;white-space:nowrap}
+.pill.ok{background:#DDF3EA;color:#1F6B4F}.pill.dr{background:#ECE6FF;color:#4A33B8}.pill.wa{background:#FFF0D6;color:#8A5300}
+.gr{width:100%;min-width:620px;height:auto;display:block;margin-top:6px}
+.dict{min-width:600px}
+@media (max-width:600px){.issues li{flex-direction:column;gap:6px}}
+.gr .ed path{fill:none;stroke:#B9AEE6;stroke-width:2}
+.gr .nd rect{stroke-width:1.5}.gr .nd text{font-family:var(--sans);font-size:12.5px;text-anchor:middle;fill:#221E44;font-weight:500}
+.gr .src rect{fill:#E6EEFC;stroke:#9DB7EA}.gr .tbl rect{fill:#FFF0EA;stroke:#F2B8A2}.gr .met rect{fill:#DDF3EA;stroke:#1BAF7A}.gr .out rect{fill:#FFF6DA;stroke:#E8C66A}
+.steps{padding-left:22px;display:grid;gap:8px}
+.proj{margin-top:14px;background:linear-gradient(120deg,#F1ECFF,#E3F3EF);border-radius:14px;padding:12px 16px;font-weight:600}
+.cta{text-align:center;margin:30px auto 10px;max-width:640px}
+.cta h2{font-size:2rem}.cta p{color:var(--muted);margin:6px 0 16px}
+footer{text-align:center;font-size:.78rem;color:var(--muted);padding:22px 16px 40px}
+@media print{header,.cta,.noprint{display:none}body{background:#fff}.paper{box-shadow:none;border:0;margin:0;padding:0}section{break-inside:avoid}}
+</style></head>
+<body>
+<header><div class="wrap"><a class="logo" href="index.html">CG<span>Y</span></a><a class="back" href="data-map.html" data-i="back"></a><span class="sp"></span>
+<div class="ls" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="es">ES</button></div>
+<a class="btn primary" href="https://calendly.com/cyngarciailabs/30min" target="_blank" rel="noopener" data-i="book"></a></div></header>
+<main class="wrap">
+<article class="paper">
+<div class="top"><span class="badge" data-i="badge"></span><button class="btn noprint" type="button" onclick="window.print()" data-i="print"></button></div>
+<h1 data-i="h1"></h1>
+<p class="co" data-i="co"></p>
+<div class="meta"><span data-i="m1"></span><span data-i="m2"></span><span data-i="m3"></span><span data-i="m4"></span></div>
+<div class="kpis">
+<div class="kpi"><b>3</b><span data-i="k1"></span></div>
+<div class="kpi"><b data-n="0.47" data-f="pct"></b><span data-i="k2"></span></div>
+<div class="kpi"><b>6</b><span data-i="k3"></span></div>
+<div class="kpi"><b data-n="31000" data-f="curk"></b><span data-i="k4"></span></div>
+</div>
+
+<section><h2 data-i="s1h"></h2><p class="sub" data-i="s1p"></p>
+<div class="bars"><div class="bar" title=""><div class="bl"><b data-i="r1"></b><small data-i="r1d"></small></div><div class="bt"><div class="bf" style="width:90.8%"></div></div><div class="bv" data-n="4820000" data-f="cur"></div></div><div class="bar" title=""><div class="bl"><b data-i="r2"></b><small data-i="r2d"></small></div><div class="bt"><div class="bf" style="width:100.0%"></div></div><div class="bv" data-n="5310000" data-f="cur"></div></div><div class="bar" title=""><div class="bl"><b data-i="r3"></b><small data-i="r3d"></small></div><div class="bt"><div class="bf" style="width:95.5%"></div></div><div class="bv" data-n="5070000" data-f="cur"></div></div></div>
+<p class="note" data-i="gap"></p>
+<div class="tw"><table><thead><tr><th data-i="t1"></th><th data-i="t2"></th><th data-i="t3"></th></tr></thead>
+<tbody><tr><td data-i="rv"></td><td class="num">3</td><td class="num" data-i="rvr"></td></tr>
+<tr><td data-i="am"></td><td class="num">3</td><td class="num" data-i="amr"></td></tr>
+<tr><td data-i="gm"></td><td class="num">2</td><td class="num" data-i="gmr"></td></tr></tbody></table></div>
+</section>
+
+<section><h2 data-i="s2h"></h2><p class="sub" data-i="s2p"></p>
+<div class="bars"><div class="bar"><div class="bl"><b data-i="d1"></b><small><span data-n="1920" data-f="int"></span> <span data-i="cols"></span></small></div><div class="bt"><div class="bf" style="width:72%"></div></div><div class="bv" data-n="0.72" data-f="pct"></div></div><div class="bar"><div class="bl"><b data-i="d2"></b><small><span data-n="840" data-f="int"></span> <span data-i="cols"></span></small></div><div class="bt"><div class="bf" style="width:48%"></div></div><div class="bv" data-n="0.48" data-f="pct"></div></div><div class="bar"><div class="bl"><b data-i="d3"></b><small><span data-n="610" data-f="int"></span> <span data-i="cols"></span></small></div><div class="bt"><div class="bf" style="width:35%"></div></div><div class="bv" data-n="0.35" data-f="pct"></div></div><div class="bar"><div class="bl"><b data-i="d4"></b><small><span data-n="476" data-f="int"></span> <span data-i="cols"></span></small></div><div class="bt"><div class="bf" style="width:6%"></div></div><div class="bv" data-n="0.06" data-f="pct"></div></div></div>
+</section>
+
+<section><h2 data-i="s3h"></h2>
+<ul class="issues" style="margin-top:12px"><li><span class="sev sev-h"><span aria-hidden="true">▲</span> <span data-i="hi"></span></span><span data-i="i1"></span></li><li><span class="sev sev-h"><span aria-hidden="true">▲</span> <span data-i="hi"></span></span><span data-i="i2"></span></li><li><span class="sev sev-m"><span aria-hidden="true">●</span> <span data-i="me"></span></span><span data-i="i3"></span></li><li><span class="sev sev-m"><span aria-hidden="true">●</span> <span data-i="me"></span></span><span data-i="i4"></span></li><li><span class="sev sev-l"><span aria-hidden="true">○</span> <span data-i="lo"></span></span><span data-i="i5"></span></li><li><span class="sev sev-l"><span aria-hidden="true">○</span> <span data-i="lo"></span></span><span data-i="i6"></span></li></ul>
+</section>
+
+<section><h2 data-i="s4h"></h2><p class="sub" data-i="s4p"></p>
+<div class="tw"><table class="dict"><thead><tr><th data-i="dc1"></th><th data-i="dc2"></th><th data-i="dc3"></th><th data-i="dc4"></th></tr></thead><tbody><tr><td><code>erp.inv_hdr.amt_net</code></td><td data-i="x1"></td><td data-i="o1"></td><td><span class="pill ok" data-i="st1"></span></td></tr><tr><td><code>crm.acct.cust_typ</code></td><td data-i="x2"></td><td data-i="o2"></td><td><span class="pill dr" data-i="st2"></span></td></tr><tr><td><code>store.orders.ts</code></td><td data-i="x3"></td><td data-i="o3"></td><td><span class="pill dr" data-i="st2"></span></td></tr><tr><td><code>crm.contact.eml</code></td><td data-i="x4"></td><td data-i="o4"></td><td><span class="pill wa" data-i="st3"></span></td></tr></tbody></table></div>
+</section>
+
+<section><h2 data-i="s5h"></h2><p class="sub" data-i="s5p"></p>
+<div class="tw"><svg viewBox="0 0 720 230" class="gr" role="img" aria-labelledby="gt"><title id="gt">Revenue lineage</title><g class="ed"><path d="M70 40 C160.0 40 160.0 40 250 40" /><path d="M70 40 C160.0 40 160.0 140 250 140" /><path d="M70 140 C160.0 140 160.0 200 250 200" /><path d="M70 140 C160.0 140 160.0 140 250 140" /><path d="M250 40 C350.0 40 350.0 110 450 110" /><path d="M250 140 C350.0 140 350.0 110 450 110" /><path d="M250 200 C350.0 200 350.0 110 450 110" /><path d="M450 110 C545.0 110 545.0 60 640 60" /><path d="M450 110 C545.0 110 545.0 160 640 160" /></g><g class="nd src"><rect x="10.0" y="25" width="120" height="30" rx="15"/><text x="70" y="44">ERP</text></g><g class="nd src"><rect x="5.0" y="125" width="130" height="30" rx="15"/><text x="70" y="144" data-i="d2"></text></g><g class="nd tbl"><rect x="190.0" y="25" width="120" height="30" rx="15"/><text x="250" y="44" data-i="n_inv"></text></g><g class="nd tbl"><rect x="190.0" y="125" width="120" height="30" rx="15"/><text x="250" y="144" data-i="n_ref"></text></g><g class="nd tbl"><rect x="190.0" y="185" width="120" height="30" rx="15"/><text x="250" y="204" data-i="n_ord"></text></g><g class="nd met"><rect x="375.0" y="95" width="150" height="30" rx="15"/><text x="450" y="114" data-i="n_rev"></text></g><g class="nd out"><rect x="580.0" y="45" width="120" height="30" rx="15"/><text x="640" y="64" data-i="n_db"></text></g><g class="nd out"><rect x="580.0" y="145" width="120" height="30" rx="15"/><text x="640" y="164" data-i="n_fc"></text></g></svg></div>
+</section>
+
+<section><h2 data-i="s6h"></h2>
+<ol class="steps" style="margin-top:12px"><li data-i="n1"></li><li data-i="n2"></li><li data-i="n3"></li></ol>
+<p class="proj" data-i="proj"></p>
+</section>
+</article>
+
+<div class="cta"><h2 data-i="ctah"></h2><p data-i="ctap"></p>
+<a class="btn primary" href="https://calendly.com/cyngarciailabs/30min" target="_blank" rel="noopener" data-i="cta"></a></div>
+</main>
+<footer data-i="foot"></footer>
+<script>
+(function(){
+var S={"title": ["Data health check · Sample report", "Diagnostic de données · Exemple de rapport", "Diagnóstico de datos · Reporte de ejemplo"], "back": ["← Back to the demo", "← Retour à la démo", "← Volver a la demo"], "book": ["Book a free call", "Réserver un appel", "Agendar llamada"], "badge": ["Sample report · fictional company", "Exemple de rapport · entreprise fictive", "Reporte de ejemplo · empresa ficticia"], "h1": ["Data health check", "Diagnostic de vos données", "Diagnóstico de datos"], "co": ["Distribution Nordelle · food distributor · 120 employees", "Distribution Nordelle · distributeur alimentaire · 120 employés", "Distribution Nordelle · distribuidor de alimentos · 120 empleados"], "m1": ["Sources: ERP, CRM, online store, Excel files", "Sources : ERP, CRM, boutique en ligne, fichiers Excel", "Fuentes: ERP, CRM, tienda en línea, archivos Excel"], "m2": ["212 tables · 3,846 columns", "212 tables · 3 846 colonnes", "212 tablas · 3,846 columnas"], "m3": ["Read-only · metadata only", "Lecture seule · métadonnées seulement", "Solo lectura · solo metadatos"], "m4": ["Delivered in 5 days", "Livré en 5 jours", "Entregado en 5 días"], "k1": ["definitions of revenue", "définitions du revenu", "definiciones de ingresos"], "k2": ["of columns undocumented", "des colonnes non documentées", "de columnas sin documentar"], "k3": ["conflicts between sources", "conflits entre les sources", "conflictos entre fuentes"], "k4": ["a year spent reconciling (38 h/month)", "par an à réconcilier (38 h/mois)", "al año conciliando (38 h/mes)"], "s1h": ["1 · Your key numbers don't agree", "1 · Vos chiffres clés ne concordent pas", "1 · Sus cifras clave no coinciden"], "s1p": ["Revenue, last 12 months, depending on who you ask:", "Revenu des 12 derniers mois, selon qui vous demandez :", "Ingresos de los últimos 12 meses, según a quién le pregunte:"], "r1": ["Finance (ERP)", "Finance (ERP)", "Finanzas (ERP)"], "r1d": ["Invoiced, net of refunds, before tax", "Facturé, net des remboursements, avant taxes", "Facturado, neto de devoluciones, antes de impuestos"], "r2": ["Sales (CRM)", "Ventes (CRM)", "Ventas (CRM)"], "r2d": ["Orders booked, including cancelled ones", "Commandes saisies, annulées incluses", "Pedidos registrados, incluidos los cancelados"], "r3": ["Online (store)", "En ligne (boutique)", "En línea (tienda)"], "r3d": ["Gross, including tax and shipping", "Brut, taxes et livraison incluses", "Bruto, con impuestos y envío"], "gap": ["A gap of $490K (10%), and each team thinks its number is right.", "Un écart de 490 k$ (10 %), et chaque équipe pense avoir le bon chiffre.", "Una diferencia de 490 k$ (10 %), y cada equipo cree que su cifra es la correcta."], "t1": ["Metric", "Indicateur", "Métrica"], "t2": ["Definitions found", "Définitions trouvées", "Definiciones encontradas"], "t3": ["Range", "Écart", "Rango"], "am": ["Active customers", "Clients actifs", "Clientes activos"], "amr": ["412 to 1,236", "412 à 1 236", "412 a 1,236"], "gm": ["Gross margin", "Marge brute", "Margen bruto"], "gmr": ["18% to 24%", "18 % à 24 %", "18 % a 24 %"], "rv": ["Revenue", "Revenu", "Ingresos"], "rvr": ["$4.82M to $5.31M", "4,82 M$ à 5,31 M$", "4.82 M$ a 5.31 M$"], "s2h": ["2 · Nobody has documented half your data", "2 · La moitié de vos données n'est pas documentée", "2 · Nadie ha documentado la mitad de sus datos"], "s2p": ["Share of columns with a clear description, by source:", "Part des colonnes avec une description claire, par source :", "Porcentaje de columnas con una descripción clara, por fuente:"], "d1": ["ERP", "ERP", "ERP"], "d2": ["Online store", "Boutique en ligne", "Tienda en línea"], "d3": ["CRM", "CRM", "CRM"], "d4": ["Excel files", "Fichiers Excel", "Archivos Excel"], "cols": ["columns", "colonnes", "columnas"], "s3h": ["3 · Where your sources disagree", "3 · Là où vos sources se contredisent", "3 · Dónde se contradicen sus fuentes"], "hi": ["High", "Élevé", "Alto"], "me": ["Medium", "Moyen", "Medio"], "lo": ["Low", "Faible", "Bajo"], "i1": ["12% of CRM customers have no match in the ERP (different customer IDs).", "12 % des clients du CRM n'ont pas de correspondance dans l'ERP (identifiants différents).", "El 12 % de los clientes del CRM no tiene equivalente en el ERP (identificadores distintos)."], "i2": ["Online refunds are recorded in both the ERP and the store, so they are counted twice.", "Les remboursements en ligne sont saisis dans l'ERP et dans la boutique : ils sont comptés deux fois.", "Las devoluciones en línea se registran en el ERP y en la tienda: se cuentan dos veces."], "i3": ["148 products in the Excel price list don't exist in the ERP.", "148 produits de la liste de prix Excel n'existent pas dans l'ERP.", "148 productos de la lista de precios en Excel no existen en el ERP."], "i4": ["The store saves times in UTC and the ERP in local time, so daily sales shift by 5 hours.", "La boutique enregistre l'heure en UTC et l'ERP en heure locale : les ventes du jour sont décalées de 5 heures.", "La tienda guarda la hora en UTC y el ERP en hora local: las ventas diarias se desfasan 5 horas."], "i5": ["Three different columns called “status” use different codes.", "Trois colonnes « statut » utilisent des codes différents.", "Tres columnas llamadas “estado” usan códigos distintos."], "i6": ["Customer emails are stored in 4 places, 2 without access controls.", "Les courriels clients sont stockés à 4 endroits, dont 2 sans contrôle d'accès.", "Los correos de clientes están en 4 lugares, 2 sin control de acceso."], "s4h": ["4 · A sample of your data dictionary", "4 · Un extrait de votre dictionnaire de données", "4 · Una muestra de su diccionario de datos"], "s4p": ["AI drafts the meaning of each column; a person on your team approves it.", "L'IA propose le sens de chaque colonne; une personne de votre équipe l'approuve.", "La IA propone el significado de cada columna; una persona de su equipo lo aprueba."], "dc1": ["Column", "Colonne", "Columna"], "dc2": ["Business meaning", "Sens d'affaires", "Significado de negocio"], "dc3": ["Owner", "Responsable", "Responsable"], "dc4": ["Status", "Statut", "Estado"], "x1": ["Invoice amount after refunds, before tax", "Montant facturé après remboursements, avant taxes", "Monto facturado después de devoluciones, antes de impuestos"], "x2": ["Customer type: R = restaurant, G = grocer, I = institution", "Type de client : R = restaurant, G = épicier, I = institution", "Tipo de cliente: R = restaurante, G = tienda, I = institución"], "x3": ["Order date and time (UTC)", "Date et heure de la commande (UTC)", "Fecha y hora del pedido (UTC)"], "x4": ["Customer contact email (personal information)", "Courriel du client (renseignement personnel)", "Correo del cliente (dato personal)"], "o1": ["Finance", "Finance", "Finanzas"], "o2": ["Sales", "Ventes", "Ventas"], "o3": ["E-commerce", "Commerce en ligne", "Comercio en línea"], "o4": ["To assign", "À désigner", "Por asignar"], "st1": ["Approved", "Approuvé", "Aprobado"], "st2": ["AI draft", "Brouillon IA", "Borrador IA"], "st3": ["Needs an owner", "Responsable requis", "Falta responsable"], "s5h": ["5 · A sample of your data graph", "5 · Un extrait de votre graphe de données", "5 · Una muestra de su grafo de datos"], "s5p": ["Where Revenue comes from, and what it feeds:", "D'où vient le revenu, et ce qu'il alimente :", "De dónde vienen los ingresos y qué alimentan:"], "n_inv": ["Invoices", "Factures", "Facturas"], "n_ord": ["Online orders", "Commandes en ligne", "Pedidos en línea"], "n_ref": ["Refunds", "Remboursements", "Devoluciones"], "n_rev": ["Revenue ✓ certified", "Revenu ✓ certifié", "Ingresos ✓ certificado"], "n_db": ["Sales dashboard", "Tableau des ventes", "Tablero de ventas"], "n_fc": ["Forecast", "Prévisions", "Pronóstico"], "s6h": ["6 · Recommended next steps", "6 · Prochaines étapes recommandées", "6 · Próximos pasos recomendados"], "n1": ["Agree on one definition of revenue, active customers and margin (one 2-hour workshop).", "S'entendre sur une seule définition du revenu, des clients actifs et de la marge (un atelier de 2 heures).", "Acordar una sola definición de ingresos, clientes activos y margen (un taller de 2 horas)."], "n2": ["Fix the two high-priority issues: customer IDs and double-counted refunds.", "Corriger les deux problèmes prioritaires : identifiants clients et remboursements comptés deux fois.", "Corregir los dos problemas prioritarios: identificadores de clientes y devoluciones contadas dos veces."], "n3": ["Document the 300 columns used in your reports, and connect them in one graph.", "Documenter les 300 colonnes utilisées dans vos rapports, et les relier dans un graphe.", "Documentar las 300 columnas que usan sus reportes y conectarlas en un grafo."], "proj": ["Fixed-price project: 3–4 weeks. Expected saving: about 30 hours a month.", "Projet à prix fixe : 3 à 4 semaines. Économie prévue : environ 30 heures par mois.", "Proyecto a precio fijo: 3 a 4 semanas. Ahorro esperado: unas 30 horas al mes."], "ctah": ["Want this report for your own data?", "Vous voulez ce rapport pour vos propres données ?", "¿Quiere este reporte con sus propios datos?"], "ctap": ["It's free and takes about a week. Read-only access, metadata only.", "C'est gratuit et ça prend environ une semaine. Accès en lecture seule, métadonnées seulement.", "Es gratis y toma alrededor de una semana. Acceso de solo lectura, solo metadatos."], "cta": ["Request your free health check", "Demander votre diagnostic gratuit", "Pedir su diagnóstico gratuito"], "foot": ["Sample by Cynthia García Ybarra · Data & AI consulting · Montreal. Distribution Nordelle and all numbers are fictional.", "Exemple par Cynthia García Ybarra · Consultation en données et IA · Montréal. Distribution Nordelle et tous les chiffres sont fictifs.", "Ejemplo de Cynthia García Ybarra · Consultoría en datos e IA · Montreal. Distribution Nordelle y todas las cifras son ficticias."], "print": ["Print / save as PDF", "Imprimer / PDF", "Imprimir / PDF"]},LI={en:0,fr:1,es:2},LOC={en:"en-CA",fr:"fr-CA",es:"es-MX"};
+function fmt(v,f,l){var L=LOC[l];
+ if(f==="pct")return new Intl.NumberFormat(L,{style:"percent",maximumFractionDigits:0}).format(v);
+ if(f==="int")return new Intl.NumberFormat(L).format(v);
+ if(f==="cur")return new Intl.NumberFormat(L,{style:"currency",currency:"CAD",currencyDisplay:"narrowSymbol",notation:"compact",maximumFractionDigits:2}).format(v);
+ if(f==="curk")return new Intl.NumberFormat(L,{style:"currency",currency:"CAD",currencyDisplay:"narrowSymbol",notation:"compact",maximumFractionDigits:0}).format(v);
+ return v}
+function set(l,save){if(!(l in LI))l="en";document.documentElement.lang=l;document.title=S.title[LI[l]];
+ document.querySelectorAll("[data-i]").forEach(function(e){var k=e.getAttribute("data-i");if(S[k])e.textContent=S[k][LI[l]]});
+ document.querySelectorAll("[data-n]").forEach(function(e){e.textContent=fmt(+e.getAttribute("data-n"),e.getAttribute("data-f"),l)});
+ document.querySelectorAll(".bar").forEach(function(b){var t=b.querySelector(".bl b"),v=b.querySelector(".bv");if(t&&v)b.title=t.textContent+": "+v.textContent});
+ document.querySelectorAll(".ls button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-lang")===l?"true":"false")});
+ document.querySelectorAll('a[href^="index.html"],a[href^="data-map.html"]').forEach(function(a){a.setAttribute("href",a.getAttribute("href").split("?")[0]+"?lang="+l)});
+ if(save){try{localStorage.setItem("lang",l)}catch(e){}}}
+document.querySelectorAll(".ls button").forEach(function(b){b.addEventListener("click",function(){set(b.getAttribute("data-lang"),true)})});
+var q=(location.search.match(/[?&]lang=(en|fr|es)/)||[])[1],start="en";
+try{var nv=(navigator.language||"").slice(0,2).toLowerCase();start=q||localStorage.getItem("lang")||(nv==="fr"||nv==="es"?nv:"en")}catch(e){start=q||"en"}
+set(start,false);
+})();
+</script>
+</body></html>
